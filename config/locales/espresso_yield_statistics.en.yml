@@ -1,0 +1,29 @@
+en:
+  statistics:
+    espresso_yield:
+      title: "Espresso yield consistency"
+      scope: "Compare beverage weight across coffees brewed with the same Bean In, temperature and total time. Uses the dates and people selected above. Bags linked through shared coffee history count as one coffee."
+      fields:
+        bean_weight_grams: "Bean In (g)"
+        brew_temperature_celsius: "Temperature (°C)"
+        total_time_seconds: "Total time (s)"
+      compare: "Compare yields"
+      use_suggested: "Use suggested setup"
+      suggested: "Suggested setup based on the logged shots in this view."
+      invalid_setup: "Enter positive bean weight and temperature with up to two decimal places, and a positive whole number of seconds."
+      empty: "No measured espresso yields match this setup. Try other inputs or a longer date range."
+      plot_title: "Beverage weight by coffee"
+      ranking_help: "Each mark shows a measured yield. A lower standard deviation means more consistent yield across these shots. Look at the shot count when comparing coffees."
+      flow_control_legend: "Diamond = flow control used (e.g. Lelit paddle)"
+      shots:
+        one: "1 shot"
+        other: "%{count} shots"
+      spread: "%{value} std. dev."
+      single_shot: "Needs another shot"
+      range_and_mean: "%{min}–%{max} · Avg. %{mean}"
+      shot_details: "View shots"
+      flow_control: "Flow control"
+      flow_status:
+        "true": "Used"
+        "false": "Not used"
+        unknown: "Unrecorded"

@@ -14,7 +14,8 @@ class WorkspaceStatistics
     start_date: nil,
     end_date: nil,
     logger_id: nil,
-    recipient_filter: nil
+    recipient_filter: nil,
+    yield_inputs: nil
   )
     @workspace = workspace
     @start_date = (start_date || self.class.default_start_date).to_date
@@ -22,6 +23,7 @@ class WorkspaceStatistics
     @start_date, @end_date = @end_date, @start_date if @start_date > @end_date
     @logger_id = logger_id
     @recipient_filter = recipient_filter
+    @yield_inputs = yield_inputs
   end
 
   def call
@@ -32,8 +34,9 @@ class WorkspaceStatistics
       distributions:,
       rates:,
       breakdowns:,
-      waste: WorkspaceWasteStatistics.new(beans:, brews:).call,
-      personas: WorkspacePersonaStatistics.new(brews:).call
+      waste: WorkspaceWasteStatistics.new(beans:, brews:, discarded_deltas:).call,
+      personas: WorkspacePersonaStatistics.new(brews:).call,
+      espresso_yield: WorkspaceEspressoYieldStatistics.new(brews: espresso_brews, inputs: @yield_inputs).call
     }
   end
 
@@ -85,6 +88,12 @@ class WorkspaceStatistics
 
     def beans
       @beans ||= workspace.beans.to_a
+    end
+
+    def discarded_deltas
+      workspace.inventory_adjustments.discard
+        .where(occurred_at: start_date.beginning_of_day..end_date.end_of_day)
+        .group(:bean_id).sum(:delta_grams)
     end
 
     def totals

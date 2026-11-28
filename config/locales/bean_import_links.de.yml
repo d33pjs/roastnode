@@ -1,0 +1,24 @@
+de:
+  bean_link_imports:
+    new:
+      title: "Bohnenlink importieren"
+      description: "Füge einen Rösterei-Link von Beanconqueror oder einen Roastnode-Importlink ein. Vor dem Speichern kannst du die Angaben prüfen und bearbeiten."
+      url: "Bohnenlink"
+      preview: "Bohnenvorschau"
+    errors:
+      invalid: "Verwende einen gültigen Rösterei-Link von Beanconqueror oder einen Roastnode-Importlink."
+      unavailable: "Der Kaffee konnte nicht von Beanconqueror geladen werden. Prüfe den Link oder versuche es später erneut."
+      rate_limited: "Zu viele Importversuche. Versuche es in einer Minute erneut."
+    review: "Prüfe die Angaben der Rösterei und ergänze die Daten deines Beutels vor dem Speichern."
+    beanconqueror_review: "Prüfe die importierten Angaben und trage deinen Kaufpreis ein. Beanconqueror gibt für den Angebotspreis keine Währung an."
+  bean_import_links:
+    new:
+      title: "Importlink für Röstereien erstellen"
+      description: "Erstelle einen Link zum Hinzufügen in Roastnode für eine Produktseite oder ein Beuteletikett. Die Angaben sind Teil des Links und für alle mit Zugriff auf den Link lesbar."
+      generate: "Importlink erstellen"
+      generated: "Link zum Hinzufügen in Roastnode"
+      share_help: "Kundinnen und Kunden können den Link hier öffnen oder ihn auf ihrer eigenen Instanz unter „Bohnenlink importieren“ einfügen."
+      share: "Link teilen oder kopieren"
+      copied: "Kopiert"
+      copy_failed: "Kopiere die URL oben"
+      invalid: "Gib einen Kaffeenamen, gegebenenfalls ein positives Beutelgewicht und eine gültige Kauf-URL ein. Kürze die Angaben, wenn der Link zu lang wird."

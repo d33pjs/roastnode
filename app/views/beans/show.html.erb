@@ -68,13 +68,15 @@
               form_testid: "bean-open-bag-form"
             } %>
           <% elsif @bean.archived? || @bean.finished? %>
-            <% bean_actions << {
-              kind: :button,
-              icon: "refresh",
-              label: t(".reopen"),
-              path: reopen_bean_path(@bean),
-              method: :patch
-            } %>
+            <% unless @bean.discarded_empty? %>
+              <% bean_actions << {
+                kind: :button,
+                icon: "refresh",
+                label: t(".reopen"),
+                path: reopen_bean_path(@bean),
+                method: :patch
+              } %>
+            <% end %>
           <% else %>
             <% bean_actions << {
               kind: :button,
@@ -85,7 +87,7 @@
               form_testid: "bean-finish-form"
             } %>
           <% end %>
-          <% if @bean.finished? && @bean.remaining_grams.positive? %>
+          <% if @bean.finished? && @bean.leftovers_available? %>
             <% bean_actions << { icon: "swap_horiz", label: t("beans.finish.move_leftovers"), path: finish_bean_path(@bean), testid: "bean-move-leftovers" } %>
           <% end %>
           <% bean_actions << {

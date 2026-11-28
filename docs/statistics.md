@@ -20,6 +20,7 @@ Roastnode's first analytics slice is a private workspace statistics page at `/st
 - Private persona statistics: maker and recipient rankings, maker-to-recipient stacked bars, beans received and highest-rated beans per recipient, self/others totals, distinct beans tried, and rating coverage.
 - Taste balance distribution.
 - Retention marker distribution.
+- Espresso yield consistency across coffees at the same logged setup, with the recorded flow-control use marked on the plot.
 - Top-five private per-bag rankings for leftovers, trashed grounds, and channeling.
 - Brew method distribution, including Quick Drip.
 - Bean breakdowns by roaster, origin, and process.
@@ -37,13 +38,21 @@ Roastnode's first analytics slice is a private workspace statistics page at `/st
 - Average brew cost includes only brews whose bean has a known purchase price and positive bag size.
 - Unknown prices are allowed and excluded from average-cost calculations.
 
+## Espresso Yield Consistency
+
+- The comparison uses the selected dates and people. Eligible shots have positive measurements for beverage yield, Bean In, brew temperature, and total time. The selected inputs match saved values exactly, and follow the user's decimal format. Quick Drip and incomplete espresso samples are excluded.
+- The suggested setup favors the most coffees with repeat shots, then the most coffees and shots overall. Enter a different setup to override it. Explicit setups persist when changing the date or people filters.
+- Bags in the same `CoffeeHistory` are one coffee. The comparison shows sample count, minimum, maximum, average, and sample standard deviation in grams. Coffee rows are ordered from lowest to highest standard deviation at displayed precision. One-shot coffees appear after the measured spreads and require another shot for ranking.
+- The dot plot uses the same beverage-weight axis across coffee rows. Identical marks may overlap. A diamond marks explicit flow-control use, such as the Lelit paddle. Each private shot link shows its exact yield and saved flow-control state. Missing flow-control entries appear as unrecorded.
+- The comparison measures consistency among the logged shots. Other factors such as grinder setting, machine and pressure control may vary across shots.
+
 ## Date Range Rules
 
 - The workspace statistics page defaults to the most recent 7 days and marks the "7 days" quick range active when no manual range is supplied.
 - `start_date` and `end_date` are inclusive and can be supplied as `YYYY-MM-DD` query parameters.
 - `timeframe` can be one of `last_7_days`, `last_30_days`, `last_90_days`, `this_year`, or `all_time`.
 - Timeframe shortcuts take precedence over manual date query parameters.
-- `all_time` starts at the active workspace's first brew and ends at today or the latest brew date, whichever is later. If there are no brews, it uses today for both ends.
+- `all_time` starts at the earliest brew or bean discard in the active workspace and ends at today or the latest brew or discard date, whichever is later. An empty workspace uses today for both ends.
 - Quick timeframe links preserve both people selections.
 - **Reset date range** keeps the people selections while returning to the normal seven-day range. **Clear people filters** keeps the selected quick timeframe or manual dates. **Reset all** clears the people selections and restores the normal seven-day defaults.
 - Links from statistics to brew history do not preserve the selected analytics date range; they always open all-time brew history.
@@ -75,6 +84,12 @@ Roastnode's first analytics slice is a private workspace statistics page at `/st
 - **Most trashed grounds** totals `max(ground_weight_grams - dose_grams, 0)` for Espresso brews with both measurements. Missing measurements and Quick Drip are excluded. Measured-brew counts show sample size; this measures unused output, not inferred grinder retention.
 - **Most channeling** ranks the number of Espresso brews marked Yes, then rate, sample count, label, and ID. The visible rate denominator includes only explicit Yes/No results; missing results are unknown. Zero-channeling bags are omitted.
 - Grounds and channeling respect the selected dates, logger, and recipient together. Empty results display explicit no-data copy. No guest identities, notes, emails, media capabilities, or new public-share fields are included.
+
+## Discarded Beans
+
+- Total discarded grams and the top five bags by discarded weight use explicit `discard` inventory adjustments recorded when finishing a bag. The date filters apply to the disposal time and totals cover the active workspace across all people.
+- Estimated cost uses the bag's saved purchase price divided by its original weight, multiplied by discarded grams. The total rounds after summing. Discarded weight from bags with missing prices is shown alongside the known estimate. A recorded zero price counts as a known cost.
+- Remaining inventory, manual corrections, transfer pairs, and measured grounds are outside this total. Discarded weight and cost analytics are private.
 
 ## Agent Notes
 

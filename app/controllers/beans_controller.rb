@@ -12,7 +12,7 @@ class BeansController < ApplicationController
   def index
     @beans = current_workspace.beans
       .left_joins(:brews)
-      .includes(:primary_photo_record, :inventory_transfers, photos_attachments: :blob)
+      .includes(:primary_photo_record, :inventory_transfers_and_discards, photos_attachments: :blob)
       .select("beans.*, MAX(brews.occurred_at) AS latest_brew_at")
       .group("beans.id")
       .to_a
@@ -89,7 +89,11 @@ class BeansController < ApplicationController
     bag_status = extract_bag_status(attributes)
     previous_status = @bean.bag_status
     @bean.assign_attributes(attributes)
-    @bean.apply_bag_status(bag_status)
+    unless @bean.apply_bag_status(bag_status)
+      @bean.errors.add(:base, t(".discarded_empty"))
+      prepare_record_links(@bean)
+      return render :edit, status: :unprocessable_entity
+    end
     apply_coffee_history_choice
 
     updated = with_workspace_activity(
@@ -155,6 +159,10 @@ class BeansController < ApplicationController
 
     destination = params[:destination]
     raise ActionController::BadRequest unless destination.nil? || destination.is_a?(String) || destination.is_a?(Integer)
+    if destination == "discard"
+      BeanLeftoverDiscard.call(source: @bean, user: Current.user) { |source| refresh_public_shares_for(source) }
+      return redirect_to @bean, notice: t(".discarded")
+    end
     if destination.present?
       transferred_to = BeanLeftoverTransfer.new(source: @bean, destination:, user: Current.user).call do |source, target|
         refresh_public_shares_for(source)
@@ -170,19 +178,23 @@ class BeansController < ApplicationController
     end
     redirect_to @bean, notice: t(".finished")
   rescue BeanLeftoverTransfer::InvalidTransfer
-    @bean.reload
-    @leftover_destinations = BeanLeftoverTransfer.destinations(@bean)
-    @transfer_error = t(".invalid_transfer")
-    render :finish, status: :unprocessable_entity
+    render_leftover_error(t(".invalid_transfer"))
+  rescue BeanLeftoverDiscard::NothingToDiscard
+    render_leftover_error(t(".invalid_discard"))
   end
 
   def reopen
-    with_workspace_activity(action: "bean.reopened", subject: @bean) do
-      @bean.reopen!
+    reopened = with_workspace_activity(action: "bean.reopened", subject: @bean) do
+      next false unless @bean.reopen!
+
       refresh_public_shares_for(@bean)
       true
     end
-    redirect_to @bean, notice: t(".reopened")
+    if reopened
+      redirect_to @bean, notice: t(".reopened")
+    else
+      redirect_to @bean, alert: t(".discarded_empty")
+    end
   end
 
   def duplicate
@@ -328,6 +340,13 @@ class BeansController < ApplicationController
     def refresh_public_shares_for(record)
       PublicBrewShareRefresher.refresh_for(record)
       PublicBeanShareRefresher.refresh_for(record)
+    end
+
+    def render_leftover_error(message)
+      @bean.reload
+      @leftover_destinations = BeanLeftoverTransfer.destinations(@bean)
+      @leftover_error = message
+      render :finish, status: :unprocessable_entity
     end
 
     def bean_update_activity_action(previous_status)

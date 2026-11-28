@@ -1,6 +1,7 @@
 <section class="mt-8 min-w-0">
   <h2 class="text-xl font-black text-rn-ink"><%= t("statistics.waste.title") %></h2>
-  <p class="mt-1 text-sm text-rn-muted"><%= t("statistics.waste.per_bag") %></p>
+  <%= render "statistics/discarded_beans", discarded: waste[:discarded] %>
+  <p class="mt-4 text-sm text-rn-muted"><%= t("statistics.waste.per_bag") %></p>
   <div class="mt-4 grid min-w-0 gap-4 lg:grid-cols-3">
     <% %i[leftovers grounds channeling].each do |kind| %>
       <section data-testid="statistics-waste-<%= kind %>" class="min-w-0 rounded-2xl border border-rn-line bg-rn-surface p-4 shadow-sm">

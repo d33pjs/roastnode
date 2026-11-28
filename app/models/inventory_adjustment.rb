@@ -2,7 +2,8 @@ class InventoryAdjustment < ApplicationRecord
   enum :reason, {
     brew: "brew",
     manual: "manual",
-    transfer: "transfer"
+    transfer: "transfer",
+    discard: "discard"
   }
 
   attr_accessor :adjustment_mode, :target_remaining_grams
@@ -17,6 +18,8 @@ class InventoryAdjustment < ApplicationRecord
   validates :adjustment_mode, inclusion: { in: %w[delta set_remaining] }, allow_nil: true
   validates :target_remaining_grams, numericality: { greater_than_or_equal_to: 0 }, if: :set_remaining?
   validates :delta_grams, numericality: { other_than: 0 }, unless: :set_remaining?
+  validates :delta_grams, numericality: { less_than: 0 }, if: :discard?
+  validates :brew, absence: true, if: :discard?
   validates :reason, presence: true
   validate :bean_belongs_to_workspace
   validate :brew_belongs_to_workspace

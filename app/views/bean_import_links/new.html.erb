@@ -1,0 +1,61 @@
+<% content_for :title, t(".title") %>
+<% label_class = "block text-sm font-extrabold text-rn-muted" %>
+<% input_class = "mt-1 w-full rounded-2xl border border-rn-line bg-rn-canvas px-3 py-2.5 text-rn-ink" %>
+<% submit_class = "justify-self-start rounded-2xl bg-[var(--rn-accent-strong)] px-4 py-3 text-sm font-extrabold text-white hover:opacity-90" %>
+
+<main class="rn-page">
+  <section class="rn-shell max-w-3xl py-6 sm:px-6 lg:py-10">
+    <h1 class="text-3xl font-black text-rn-ink"><%= t(".title") %></h1>
+    <p class="mt-2 text-sm font-semibold text-rn-muted"><%= t(".description") %></p>
+
+    <% if @import_url %>
+      <section class="mt-5 grid gap-3 rounded-2xl border border-rn-line bg-rn-surface p-4 shadow-sm sm:p-5">
+        <div>
+          <%= label_tag :generated_bean_import_link, t(".generated"), class: label_class %>
+          <%= text_field_tag :generated_bean_import_link, @import_url, readonly: true, class: input_class %>
+        </div>
+        <p class="text-sm text-rn-muted"><%= t(".share_help") %></p>
+        <button type="button" data-controller="native-share" data-action="native-share#share"
+          data-native-share-title-value="<%= @values["name"] %>" data-native-share-url-value="<%= @import_url %>"
+          data-native-share-copied-label-value="<%= t(".copied") %>" data-native-share-failed-label-value="<%= t(".copy_failed") %>"
+          class="<%= submit_class %>">
+          <span data-native-share-target="label" aria-live="polite"><%= t(".share") %></span>
+        </button>
+      </section>
+    <% end %>
+
+    <%= form_with url: bean_import_link_path, scope: :coffee, data: { turbo: false }, class: "mt-6 grid gap-4 rounded-2xl border border-rn-line bg-rn-surface p-4 shadow-sm sm:p-5" do |form| %>
+      <% if @link_error %>
+        <p role="alert" class="text-sm font-bold text-red-700 dark:text-red-300"><%= @link_error %></p>
+      <% end %>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <% %w[name roaster_name bag_size_grams country region farm variety process].each do |field| %>
+          <% label = { "roaster_name" => "roaster", "bag_size_grams" => "bag_size" }.fetch(field, field) %>
+          <div>
+            <%= form.label field, t("beans.form.#{label}"), class: label_class %>
+            <%= form.text_field field, value: @values[field], required: field == "name", maxlength: 160,
+              inputmode: ("decimal" if field == "bag_size_grams"), class: input_class %>
+          </div>
+        <% end %>
+        <div>
+          <%= form.label :roast_type, t("beans.form.roast_type"), class: label_class %>
+          <%= form.select :roast_type, Bean::ROAST_TYPES.map { |type| [ type.humanize, type ] },
+            { selected: @values["roast_type"] }, class: input_class %>
+        </div>
+        <div>
+          <%= form.label :purchase_url, t("beans.form.purchase_url"), class: label_class %>
+          <%= form.url_field :purchase_url, value: @values["purchase_url"], maxlength: 500, class: input_class %>
+        </div>
+      </div>
+      <div>
+        <%= form.label :tasting_notes, t("beans.form.tasting_notes"), class: label_class %>
+        <%= form.text_area :tasting_notes, value: @values["tasting_notes"], maxlength: 500, rows: 2, class: input_class %>
+      </div>
+      <label class="flex items-center gap-2 text-sm font-extrabold text-rn-ink">
+        <%= form.check_box :decaffeinated, checked: @values["decaffeinated"] == "1" %>
+        <%= t("beans.form.decaffeinated") %>
+      </label>
+      <%= form.submit t(".generate"), class: submit_class %>
+    <% end %>
+  </section>
+</main>

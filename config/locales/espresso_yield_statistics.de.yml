@@ -1,0 +1,29 @@
+de:
+  statistics:
+    espresso_yield:
+      title: "Konstanz der Espresso-Ausbeute"
+      scope: "Vergleiche die Getränkemenge verschiedener Kaffees bei gleicher Bohnenmenge, Temperatur und Gesamtzeit. Es gelten der Zeitraum und die Personenfilter oben. Packungen mit gemeinsamem Kaffeeverlauf zählen als ein Kaffee."
+      fields:
+        bean_weight_grams: "Bohnenmenge (g)"
+        brew_temperature_celsius: "Temperatur (°C)"
+        total_time_seconds: "Gesamtzeit (s)"
+      compare: "Ausbeute vergleichen"
+      use_suggested: "Vorgeschlagene Einstellungen verwenden"
+      suggested: "Vorschlag aus den in dieser Ansicht erfassten Espressos."
+      invalid_setup: "Gib positive Werte für Bohnenmenge und Temperatur mit bis zu zwei Nachkommastellen und eine positive ganze Sekundenzahl ein."
+      empty: "Für diese Einstellungen gibt es keine gemessenen Espressomengen. Probiere andere Werte oder einen längeren Zeitraum."
+      plot_title: "Getränkemenge je Kaffee"
+      ranking_help: "Jede Markierung zeigt eine gemessene Ausbeute. Je kleiner die Standardabweichung, desto konstanter war die Ausbeute dieser Espressos. Achte beim Vergleich auf die Anzahl der Bezüge."
+      flow_control_legend: "Raute = Durchflussregelung verwendet (z. B. Lelit-Hebel)"
+      shots:
+        one: "1 Bezug"
+        other: "%{count} Bezüge"
+      spread: "%{value} Std.-Abw."
+      single_shot: "Weiterer Bezug nötig"
+      range_and_mean: "%{min}–%{max} · Ø %{mean}"
+      shot_details: "Bezüge ansehen"
+      flow_control: "Durchflussregelung"
+      flow_status:
+        "true": "Verwendet"
+        "false": "Nicht verwendet"
+        unknown: "Nicht erfasst"

@@ -19,7 +19,7 @@ class Bean < ApplicationRecord
   has_many :grinder_uses, dependent: :destroy
   has_many :brews, dependent: :restrict_with_exception
   has_many :inventory_adjustments, dependent: :restrict_with_exception
-  has_many :inventory_transfers, -> { where(reason: "transfer") }, class_name: "InventoryAdjustment"
+  has_many :inventory_transfers_and_discards, -> { where(reason: %w[transfer discard]) }, class_name: "InventoryAdjustment"
   has_many :duplicated_bean_bags, class_name: "Bean", foreign_key: :duplicated_from_bean_id, dependent: :nullify, inverse_of: :duplicated_from_bean
   has_one :public_bean_share, dependent: :destroy
   has_many_attached :photos
@@ -102,10 +102,11 @@ class Bean < ApplicationRecord
   end
 
   def apply_bag_status(status)
-    return if status.blank?
+    return true if status.blank?
 
     status = status.to_s
     raise ArgumentError, "unknown bag status: #{status}" unless BAG_STATUSES.include?(status)
+    return false if status.in?(%w[stock open]) && discarded_empty?
 
     case status
     when "stock"
@@ -131,6 +132,7 @@ class Bean < ApplicationRecord
       self.finished_at = nil
       self.archived_at ||= Time.current
     end
+    true
   end
 
   def close!
@@ -155,16 +157,22 @@ class Bean < ApplicationRecord
   end
 
   def reopen!
-    update_columns(
-      remaining_grams: remaining_grams.to_d <= 0 ? bag_size_grams : remaining_grams,
-      archived_at: nil,
-      finished_at: nil,
-      opened_on: opened_on || Date.current,
-      updated_at: Time.current
-    )
+    with_lock do
+      next false if discarded_empty?
+
+      update_columns(
+        remaining_grams: remaining_grams.to_d <= 0 ? bag_size_grams : remaining_grams,
+        archived_at: nil,
+        finished_at: nil,
+        opened_on: opened_on || Date.current,
+        updated_at: Time.current
+      )
+    end
   end
 
   def open_bag!
+    return false if discarded_empty?
+
     update_columns(
       archived_at: nil,
       finished_at: nil,
@@ -189,11 +197,19 @@ class Bean < ApplicationRecord
     !stock? && !archived? && remaining_grams.to_d <= threshold_grams.to_d
   end
 
+  def leftovers_available?
+    opened_on.present? && !archived? && remaining_grams.positive?
+  end
+
+  def discarded_empty?
+    remaining_grams.to_d <= 0 && discarded_leftovers?
+  end
+
   def finished_used_grams
     return if bag_size_grams.blank? || remaining_grams.blank?
 
-    transferred = inventory_transfers.sum(&:delta_grams)
-    [ bag_size_grams.to_d - remaining_grams.to_d + transferred, 0.to_d ].max
+    inventory_delta = inventory_transfers_and_discards.sum(&:delta_grams)
+    [ bag_size_grams.to_d - remaining_grams.to_d + inventory_delta, 0.to_d ].max
   end
 
   def finished_open_days
@@ -295,8 +311,14 @@ class Bean < ApplicationRecord
   end
 
   private
+    def discarded_leftovers?
+      persisted? && inventory_adjustments.discard.exists?
+    end
+
     def set_default_remaining_grams
-      self.remaining_grams = bag_size_grams if remaining_grams.nil? && bag_size_grams.present?
+      return unless remaining_grams.nil? && bag_size_grams.present?
+
+      self.remaining_grams = discarded_leftovers? ? remaining_grams_in_database : bag_size_grams
     end
 
     def roast_degree_half_step

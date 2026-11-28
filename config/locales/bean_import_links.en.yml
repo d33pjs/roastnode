@@ -1,0 +1,24 @@
+en:
+  bean_link_imports:
+    new:
+      title: "Import a bean link"
+      description: "Paste a Beanconqueror roaster link or a Roastnode bean import link. You can review and edit the details before adding the bag."
+      url: "Bean link"
+      preview: "Preview bean"
+    errors:
+      invalid: "Use a valid Beanconqueror roaster link or Roastnode bean import link."
+      unavailable: "Beanconqueror could not provide this coffee. Check the link or try again later."
+      rate_limited: "Too many import attempts. Try again in a minute."
+    review: "Review the roaster’s details and enter your bag information before saving."
+    beanconqueror_review: "Review the imported details and enter what you paid. Beanconqueror’s advertised price has no currency attached."
+  bean_import_links:
+    new:
+      title: "Create a roaster import link"
+      description: "Make an Add to Roastnode link for a product page or bag label. The details you enter travel in the link and can be read by anyone who has it."
+      generate: "Generate import link"
+      generated: "Add to Roastnode link"
+      share_help: "Customers can open this link on this Roastnode instance or paste it into Import a bean link on their own instance."
+      share: "Share or copy link"
+      copied: "Copied"
+      copy_failed: "Copy the URL above"
+      invalid: "Enter a coffee name, a positive bag size if supplied, and a valid purchase URL if supplied. Shorten the details if the link would be too long."

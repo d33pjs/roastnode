@@ -280,15 +280,18 @@ en:
       finished: "Bean bag marked finished."
       transferred: "Leftovers moved and the previous bag marked finished."
       invalid_transfer: "These leftovers could not be moved. Check the current weights and choose an open or unopened matching bag."
+      discarded: "Remaining beans discarded and bag marked finished."
+      invalid_discard: "This bag has no leftovers available to discard."
       title: "Finish bag"
       remaining: "Remaining in this bag: %{amount}"
       leftovers: "What should happen to the leftovers?"
-      help: "Move all remaining grams to a matching bag, or keep them recorded with this finished bag. Unopened destination bags will be opened. You can weigh the leftovers using Adjust inventory first."
+      help: "Move the remaining beans, throw them away, or keep them recorded on this bag. Use Adjust inventory to weigh them first. Moving leftovers opens any unopened destination bag."
       keep: "Finish and keep leftovers recorded here"
-      new_bag: "Duplicate a new bag, open it, and add leftovers"
-      bag_option: "%{name} · %{amount} · %{status}"
-      confirm: "Finish bag / move leftovers"
-      move_leftovers: "Move leftovers"
+      new_bag: "Move leftovers to a new bag"
+      bag_option: "Move leftovers to %{name} · %{amount} · %{status}"
+      discard: "Throw away the remaining beans"
+      confirm: "Save and finish bag"
+      move_leftovers: "Move or discard leftovers"
     open_bag:
       opened: "Bean bag opened."
       not_stock: "Only stock bags can be opened this way."
@@ -392,6 +395,7 @@ en:
       title: "Add bean"
     reopen:
       reopened: "Bean bag reopened."
+      discarded_empty: "Record the remaining weight with Adjust inventory to reopen this bag."
     rating:
       updated: "Bean rating updated."
     show:
@@ -518,6 +522,7 @@ en:
       used_up: "Used up"
     update:
       updated: "Bean updated."
+      discarded_empty: "Enter a positive remaining weight to mark this bag open or in stock."
   brews:
     create:
       invalid_draft: "Invalid coffee draft. Reload the log and try again."
@@ -1730,6 +1735,14 @@ en:
   statistics:
     waste:
       title: "Leftovers & wasted coffee"
+      discarded:
+        title: "Discarded beans"
+        help: "Beans marked for disposal during the selected dates, across the workspace. Costs are estimated from each bag’s saved price and weight."
+        weight: "Total discarded"
+        cost: "Estimated cost"
+        unpriced: "Price missing for %{amount} of discarded beans."
+        top_bags: "Bags with the most discarded beans"
+        empty: "No discarded beans recorded for these dates."
       per_bag: "Top five individual bags. Repeat purchases stay separate."
       leftovers: "Most leftovers"
       leftovers_help: "All-time remaining grams in finished or archived opened bags. Date and people filters do not apply. Moved leftovers are excluded."
@@ -2052,8 +2065,8 @@ en:
       export_brews: "Brews CSV"
       export_media: "Media ZIP"
       hero:
-        best: "Latest best brew"
-        latest: "Latest coffee"
+        latest: "Latest brew"
+        previous: "Previous brew"
       import: "Import Beanconqueror"
       instance_admin: "Instance admin"
       invites: "Invites"

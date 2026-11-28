@@ -1,11 +1,13 @@
 # Roastnode Current Status
 
-Last reviewed: 2026-11-19
+Last reviewed: 2026-11-28
 
 This is the compact public status ledger for humans and AI agents. It distills the original product context plus the slice docs in this repository. Update it whenever a slice changes what is done or intentionally deferred.
 
 ## Built Now
 
+- Statistics compares espresso beverage yield across linked coffees at the same recorded Bean In, temperature, and total time. The dot plot distinguishes recorded flow-control use and shows the sample behind each consistency estimate. Statistics also totals beans explicitly discarded when finishing bags, with estimated cost and unpriced grams. See [Statistics](statistics.md) and [Inventory Adjustments](inventory-adjustments.md).
+- The dashboard highlights the two latest saved brews. The Beans page accepts Beanconqueror roaster QR links and portable Roastnode import links, with an editable preview before saving. Roasters can generate a link without a Roastnode account. See [Brew Card](brew-card.md) and [Beanconqueror Import](beanconqueror-import.md).
 - Grinder guidance shows a green bean-setting match with fresh history when the input matches the selected coffee. The separate red physical grinder warning stays visible after copying if the last recorded position differs. Closing a bag preserves its final grinder setting, and each setting row includes Total time, Beverage and Ratio from its latest saved Brew. See [Grinder history](grinder-history.md).
 - The Brew Log, bean cards and private bean statistics estimate how many coffees are left using current inventory and the bag's average Bean In. See [Bean Analytics](bean-analytics.md).
 

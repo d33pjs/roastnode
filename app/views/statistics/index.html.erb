@@ -18,6 +18,9 @@
         method: :get,
         data: { testid: "statistics-filter-panel" },
         class: "mt-7 min-w-0 rounded-2xl border border-rn-line bg-rn-surface p-4 shadow-sm sm:p-5" do |form| %>
+        <% statistics_yield_params.fetch(:yield_setup, {}).each do |field, value| %>
+          <%= hidden_field_tag "yield_setup[#{field}]", value, id: nil %>
+        <% end %>
         <div class="grid min-w-0 gap-5 lg:grid-cols-2 lg:gap-8">
           <fieldset data-testid="statistics-date-filters" class="min-w-0">
             <legend class="text-sm font-extrabold uppercase tracking-[0.08em] text-rn-ink"><%= t(".date_range") %></legend>
@@ -43,7 +46,7 @@
               <% @statistics_timeframe_options.each do |timeframe| %>
                 <% active = @statistics_timeframe == timeframe %>
                 <%= link_to t(".timeframes.#{timeframe}"),
-                  statistics_path({ timeframe: }.merge(statistics_people_params)),
+                  statistics_path({ timeframe: }.merge(statistics_people_params, statistics_yield_params)),
                   aria: { current: active ? "page" : nil },
                   data: { testid: "statistics-timeframe-#{timeframe}" },
                   class: [
@@ -93,11 +96,11 @@
             data: { testid: "statistics-apply-filters" },
             class: "min-h-11 w-full rounded-xl bg-[var(--rn-accent-strong)] px-4 py-2 text-sm font-extrabold text-[var(--rn-canvas)] shadow-sm outline-none transition hover:opacity-90 focus:outline-2 focus:outline-offset-2 focus:outline-[var(--rn-accent-strong)] sm:w-auto" %>
           <%= link_to t(".reset_timerange"),
-            statistics_path(statistics_people_params),
+            statistics_path(statistics_people_params.merge(statistics_yield_params)),
             data: { testid: "statistics-reset-date-range" },
             class: "inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-rn-line bg-rn-surface px-4 py-2 text-sm font-bold text-rn-ink outline-none hover:bg-[var(--rn-surface-muted)] focus:outline-2 focus:outline-offset-2 focus:outline-[var(--rn-accent-strong)] sm:w-auto" %>
           <%= link_to t(".clear_people"),
-            statistics_path(statistics_time_params),
+            statistics_path(statistics_time_params.merge(statistics_yield_params)),
             data: { testid: "statistics-clear-people" },
             class: "inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-rn-line bg-rn-surface px-4 py-2 text-sm font-bold text-rn-ink outline-none hover:bg-[var(--rn-surface-muted)] focus:outline-2 focus:outline-offset-2 focus:outline-[var(--rn-accent-strong)] sm:w-auto" %>
           <%= link_to t(".reset_all"),
@@ -166,6 +169,8 @@
         <% end %>
       </article>
     </section>
+
+    <%= render "statistics/espresso_yield", comparison: @statistics[:espresso_yield] %>
 
     <%= render "statistics/personas", personas: @statistics[:personas] %>
 

@@ -18,19 +18,35 @@ class StatisticsController < ApplicationController
     @statistics_recipient_users = people.recipient_users
     @statistics_logger_id = people.resolve_logger_id(params[:logger_id])
     @statistics_recipient_filter = people.resolve_recipient_filter(params[:recipient])
+    @statistics_yield_inputs = statistics_yield_inputs
 
     @statistics = WorkspaceStatistics.new(
       workspace: current_workspace,
       start_date: @statistics_start_date,
       end_date: @statistics_end_date,
       logger_id: @statistics_logger_id,
-      recipient_filter: @statistics_recipient_filter
+      recipient_filter: @statistics_recipient_filter,
+      yield_inputs: @statistics_yield_inputs
     ).call
   end
 
-  helper_method :statistics_people_params, :statistics_time_params
+  helper_method :statistics_people_params, :statistics_time_params, :statistics_yield_params
 
   private
+    def statistics_yield_inputs
+      return unless params.key?(:yield_setup)
+
+      setup = params[:yield_setup]
+      WorkspaceEspressoYieldStatistics::FIELDS.index_with do |field|
+        value = setup[field] if setup.is_a?(ActionController::Parameters)
+        value.is_a?(String) ? value.first(24) : ""
+      end
+    end
+
+    def statistics_yield_params
+      @statistics_yield_inputs ? { yield_setup: @statistics_yield_inputs } : {}
+    end
+
     def statistics_people_params
       {
         logger_id: @statistics_logger_id,
@@ -81,11 +97,10 @@ class StatisticsController < ApplicationController
     end
 
     def all_time_date_range
-      first_brew_date = current_workspace.brews.minimum(:occurred_at)&.to_date
-      last_brew_date = current_workspace.brews.maximum(:occurred_at)&.to_date
-      return [ Date.current, Date.current ] if first_brew_date.blank?
-
-      [ first_brew_date, [ last_brew_date, Date.current ].compact.max ]
+      scopes = [ current_workspace.brews, current_workspace.inventory_adjustments.discard ]
+      first_date = scopes.filter_map { |scope| scope.minimum(:occurred_at)&.to_date }.min || Date.current
+      last_date = scopes.filter_map { |scope| scope.maximum(:occurred_at)&.to_date }.push(Date.current).max
+      [ first_date, last_date ]
     end
 
     def parse_statistics_date(value)

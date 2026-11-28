@@ -1,6 +1,14 @@
 module StatisticsHelper
-  def statistics_grams(value)
-    "#{profile_number(value || 0, precision: 1)}g"
+  def statistics_grams(value, precision: 1)
+    "#{profile_number(value || 0, precision:)}g"
+  end
+
+  def espresso_yield_grams(value)
+    "#{profile_number(value, precision: 2)}g"
+  end
+
+  def espresso_yield_position(value, axis)
+    ((value - axis.first) * 100 / (axis.last - axis.first)).round(2).to_f
   end
 
   def statistics_money(cents)

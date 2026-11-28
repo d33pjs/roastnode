@@ -26,7 +26,7 @@ class BeanLeftoverTransfer
       destination = @source.workspace.beans.find(@destination_choice) unless @destination_choice == "new"
       locked = @source.workspace.beans.where(id: [ @source.id, destination&.id ].compact).order(:id).lock.index_by(&:id)
       @source = locked.fetch(@source.id)
-      raise InvalidTransfer unless @source.opened_on.present? && !@source.archived? && @source.remaining_grams.positive?
+      raise InvalidTransfer unless @source.leftovers_available?
 
       if @destination_choice == "new"
         destination = @source.duplicate_for_new_bag!

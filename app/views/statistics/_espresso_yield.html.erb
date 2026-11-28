@@ -1,0 +1,102 @@
+<section id="statistics-espresso-yield" data-testid="statistics-espresso-yield" aria-labelledby="espresso-yield-heading" class="mb-10 min-w-0">
+  <h2 id="espresso-yield-heading" class="text-3xl font-black leading-tight text-rn-ink"><%= t(".title") %></h2>
+  <p class="mt-2 max-w-3xl text-sm leading-6 text-rn-muted"><%= t(".scope") %></p>
+
+  <div class="mt-4 min-w-0 rounded-2xl border border-rn-line bg-rn-surface p-4 shadow-sm sm:p-6">
+    <%= form_with scope: :yield_setup, url: statistics_path(anchor: "statistics-espresso-yield"), method: :get do |form| %>
+      <% statistics_time_params.merge(statistics_people_params).each do |field, value| %>
+        <%= hidden_field_tag field, value, id: nil %>
+      <% end %>
+      <div class="grid min-w-0 grid-cols-2 items-end gap-3 sm:grid-cols-4">
+        <% WorkspaceEspressoYieldStatistics::FIELDS.each do |field| %>
+          <% value = comparison[:inputs][field] %>
+          <div class="min-w-0">
+            <%= form.label field, t(".fields.#{field}"), class: "block text-sm font-bold text-rn-muted" %>
+            <%= form.text_field field,
+              value: value.is_a?(BigDecimal) ? value.to_s("F").tr(".", profile_decimal_separator) : value,
+              inputmode: field == :total_time_seconds ? "numeric" : "decimal",
+              maxlength: 24,
+              required: true,
+              class: "mt-1 h-11 w-full min-w-0 rounded-xl border border-rn-line bg-[var(--rn-surface-muted)] px-3 text-base text-rn-ink outline-none focus:outline-2 focus:outline-offset-2 focus:outline-[var(--rn-accent-strong)]" %>
+          </div>
+        <% end %>
+        <%= form.submit t(".compare"), class: "min-h-11 rounded-xl bg-[var(--rn-accent-strong)] px-3 py-2 text-sm font-extrabold text-[var(--rn-canvas)] outline-none hover:opacity-90 focus:outline-2 focus:outline-offset-2 focus:outline-[var(--rn-accent-strong)]" %>
+      </div>
+      <% if statistics_yield_params.present? %>
+        <%= link_to t(".use_suggested"),
+          statistics_path(statistics_time_params.merge(statistics_people_params, anchor: "statistics-espresso-yield")),
+          class: "mt-2 inline-flex min-h-11 items-center text-sm font-bold text-rn-ink underline decoration-rn-line underline-offset-4" %>
+      <% elsif comparison[:coffees].any? %>
+        <p class="mt-3 text-xs text-rn-muted"><%= t(".suggested") %></p>
+      <% end %>
+    <% end %>
+
+    <% if comparison[:invalid] %>
+      <p data-testid="yield-invalid-setup" class="mt-4 border-t border-rn-line pt-4 text-sm font-semibold text-rn-ink"><%= t(".invalid_setup") %></p>
+    <% elsif comparison[:coffees].empty? %>
+      <p class="mt-4 border-t border-rn-line pt-4 text-sm text-rn-muted"><%= t(".empty") %></p>
+    <% else %>
+      <div class="mt-5 border-t border-rn-line pt-5">
+        <h3 class="text-lg font-black text-rn-ink"><%= t(".plot_title") %></h3>
+        <p class="mt-1 max-w-3xl text-sm leading-6 text-rn-muted"><%= t(".ranking_help") %></p>
+        <p class="mt-3 flex items-center gap-2 text-xs font-semibold text-rn-muted">
+          <span aria-hidden="true" class="inline-block size-2 rotate-45 bg-[var(--rn-accent-strong)]"></span>
+          <%= t(".flow_control_legend") %>
+        </p>
+      </div>
+
+      <% axis = comparison[:axis] %>
+      <div aria-hidden="true" class="mx-3 mt-5 flex justify-between gap-1 text-xs tabular-nums text-rn-muted sm:ml-[calc(40%_+_0.75rem)]">
+        <% axis.each do |tick| %>
+          <span><%= espresso_yield_grams(tick) %></span>
+        <% end %>
+      </div>
+
+      <ol class="mt-1 divide-y divide-rn-line border-y border-rn-line">
+        <% comparison[:coffees].each do |coffee| %>
+          <li data-testid="yield-coffee" class="min-w-0 py-3">
+            <div class="grid min-w-0 items-center gap-2 sm:grid-cols-[2fr_3fr] sm:gap-0">
+              <div class="min-w-0 sm:pr-3">
+                <%= link_to coffee[:bean].display_name, bean_path(coffee[:bean]), class: "break-words text-sm font-extrabold text-rn-ink underline decoration-rn-line underline-offset-4" %>
+                <p class="mt-1 text-xs leading-5 text-rn-muted">
+                  <span data-testid="yield-sample-count"><%= t(".shots", count: coffee[:shots].size) %></span>
+                  <span aria-hidden="true"> · </span>
+                  <span data-testid="yield-deviation" class="font-bold text-rn-ink"><%= coffee[:deviation] ? t(".spread", value: espresso_yield_grams(coffee[:deviation])) : t(".single_shot") %></span>
+                </p>
+                <p class="text-xs leading-5 text-rn-muted">
+                  <%= t(".range_and_mean", min: espresso_yield_grams(coffee[:minimum]), max: espresso_yield_grams(coffee[:maximum]), mean: espresso_yield_grams(coffee[:average])) %>
+                </p>
+              </div>
+
+              <div aria-hidden="true" class="relative mx-3 h-9 border-x border-rn-line bg-[var(--rn-surface-muted)]">
+                <% [25, 50, 75].each do |percent| %>
+                  <span class="absolute inset-y-0 w-px bg-[var(--rn-line)]" style="left: <%= percent %>%"></span>
+                <% end %>
+                <span class="absolute top-1/2 h-px bg-[var(--rn-muted)]" style="left: <%= espresso_yield_position(coffee[:minimum], axis) %>%; width: <%= espresso_yield_position(coffee[:maximum] - coffee[:minimum] + axis.first, axis) %>%"></span>
+                <% coffee[:points].each do |grams, flow_control| %>
+                  <span data-testid="<%= flow_control ? "yield-flow-control-marker" : "yield-marker" %>"
+                    class="absolute size-2 -translate-x-1/2 <%= flow_control ? "top-[7px] rotate-45 bg-[var(--rn-accent-strong)]" : "bottom-[7px] rounded-full bg-[var(--rn-ink)]" %>"
+                    title="<%= espresso_yield_grams(grams) %>"
+                    style="left: <%= espresso_yield_position(grams, axis) %>%"></span>
+                <% end %>
+              </div>
+            </div>
+
+            <details class="mt-1">
+              <summary class="w-fit cursor-pointer py-2 text-xs font-bold text-rn-muted outline-none hover:text-rn-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rn-accent-strong)]"><%= t(".shot_details") %></summary>
+              <ul class="mt-2 max-h-64 min-w-0 space-y-2 overflow-y-auto text-sm">
+                <% coffee[:shots].each do |brew| %>
+                  <li class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 pl-2">
+                    <%= link_to profile_timestamp(brew.occurred_at), brew_path(brew), class: "font-semibold text-rn-ink underline decoration-rn-line underline-offset-4" %>
+                    <span data-testid="yield-shot-grams" class="font-bold tabular-nums text-rn-ink"><%= espresso_yield_grams(brew.beverage_grams) %></span>
+                    <span class="text-xs text-rn-muted"><%= t(".flow_control") %> <span data-testid="yield-shot-flow-control"><%= t(".flow_status.#{brew.flow_control_used.nil? ? 'unknown' : brew.flow_control_used}") %></span></span>
+                  </li>
+                <% end %>
+              </ul>
+            </details>
+          </li>
+        <% end %>
+      </ol>
+    <% end %>
+  </div>
+</section>

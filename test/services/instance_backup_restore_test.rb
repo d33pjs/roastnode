@@ -172,6 +172,22 @@ class InstanceBackupRestoreTest < ActiveSupport::TestCase
     assert_equal 0.to_d, InventoryAdjustment.where(reason: "transfer").sum(:delta_grams)
   end
 
+  test "round trip preserves discarded leftovers and the waste estimate" do
+    source = beans(:open_household)
+    BeanLeftoverDiscard.call(source:, user: users(:one))
+    archive = InstanceBackupArchiveBuilder.new.call
+    empty_instance!
+    InstanceBackupRestorer.new(archive).call
+
+    discard = InventoryAdjustment.discard.sole
+    assert_equal(-150.to_d, discard.delta_grams)
+    assert_equal 0.to_d, discard.bean.remaining_grams
+    assert_equal 100.to_d, discard.bean.finished_used_grams
+    waste = WorkspaceStatistics.new(workspace: discard.workspace).call.dig(:waste, :discarded)
+    assert_equal 150.to_d, waste[:grams]
+    assert_equal 774, waste[:estimated_cost_cents]
+  end
+
   test "round trip restores authoritative coffee history memberships with remapped ids" do
     source = beans(:open_household)
     duplicate = source.duplicate_for_new_bag!

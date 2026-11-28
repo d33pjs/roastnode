@@ -325,8 +325,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=dashboard-recent-activity] [data-testid=activity-card].py-3"
     assert_select "[data-testid=dashboard-recent-activity] [data-testid=activity-summary].break-words"
     assert_select "[data-testid=dashboard-recent-activity-panel]", count: 1
-    assert_select "[data-testid=dashboard-latest-coffee-card].min-w-0"
-    assert_select "[data-testid=dashboard-latest-coffee-card] > a.min-w-0"
+    assert_select "[data-testid=dashboard-latest-brew-card].min-w-0"
+    assert_select "[data-testid=dashboard-latest-brew-card] > a.min-w-0"
   end
 
   test "workspace dashboard header uses household logo without repeated app identity" do
@@ -387,7 +387,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=dashboard-primary-actions]", count: 0
   end
 
-  test "workspace dashboard shows latest and latest best hero cards" do
+  test "workspace dashboard shows the two latest brews regardless of rating" do
     workspace = workspaces(:household)
     user = users(:one)
     latest = brews(:morning_espresso)
@@ -409,22 +409,25 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
       total_time_seconds: 31,
       rating: 5
     )
+    previous = best.dup
+    previous.update!(occurred_at: best.occurred_at + 1.hour, rating: nil)
+    foreign_brew = brews(:other_workspace_brew)
+    foreign_brew.update!(occurred_at: latest.occurred_at + 1.hour)
     sign_in_as(user)
 
     get root_path
 
     assert_response :success
-    assert_select "h2", I18n.t("workspaces.show.hero.latest")
-    assert_select "h2", I18n.t("workspaces.show.hero.best")
-    assert_select "[data-testid=dashboard-latest-coffee-heading] a[href=?]", coffees_path, text: I18n.t("workspaces.show.view_all")
-    assert_select "[data-testid=dashboard-latest-coffee-card] a[href=?]", brew_path(latest)
-    assert_select "[data-testid=dashboard-latest-best-brew-card] a[href=?]", brew_path(best)
-    assert_select "[data-testid=dashboard-latest-coffee-card] > a", count: 1
-    assert_select "[data-testid=dashboard-latest-best-brew-card] > a", count: 1
-    assert_select "[data-testid=dashboard-latest-coffee-card] a[href=?]", bean_path(latest.bean), count: 0
-    assert_select "[data-testid=dashboard-latest-coffee-card] a[href=?]", equipment_path(latest.grinder), count: 0
-    assert_select "[data-testid=dashboard-latest-coffee-card] [data-testid=brew-timestamp]", "26.05.2026 12:00:00"
-    assert_select "[data-testid=dashboard-latest-best-brew-card] [data-testid=brew-rating][aria-label=?]", "Rating 5 of 5 beans"
+    hero_links = css_select("[data-testid=dashboard-shell] a:has([data-testid=brew-hero-card])")
+    assert_equal [ brew_path(latest), brew_path(previous) ], hero_links.map { |link| link["href"] }
+    assert_select "h2", "Latest brew"
+    assert_select "h2", "Previous brew"
+    assert_select "[data-testid=dashboard-latest-brew-heading] a[href=?]", coffees_path, text: I18n.t("workspaces.show.view_all")
+    assert_select "[data-testid=dashboard-recent-brews] a[href=?]", brew_path(best), count: 0
+    assert_select "[data-testid=dashboard-recent-brews] a[href=?]", brew_path(foreign_brew), count: 0
+    assert_select "[data-testid=dashboard-latest-brew-card] a[href=?]", bean_path(latest.bean), count: 0
+    assert_select "[data-testid=dashboard-latest-brew-card] a[href=?]", equipment_path(latest.grinder), count: 0
+    assert_select "[data-testid=dashboard-latest-brew-card] [data-testid=brew-timestamp]", "26.05.2026 12:00:00"
   end
 
   test "workspace dashboard renders compact header timer and ordered metric trends" do
@@ -464,9 +467,9 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=dashboard-last-coffee-timer] p.text-\\[0\\.7rem\\]"
       assert_select "[data-testid=dashboard-last-coffee-timer] [data-dashboard-timer-target=value].min-w-\\[15ch\\].whitespace-nowrap.tabular-nums"
       assert_select "[data-testid=dashboard-last-coffee-timer]", text: /Updates every second/, count: 0
-      assert_appears_before 'data-testid="dashboard-last-coffee-timer"', 'data-testid="dashboard-latest-coffee-card"'
-      assert_select "[data-testid=dashboard-latest-coffee-card] > a", count: 1
-      assert_select "[data-testid=dashboard-latest-best-brew-card] > a", count: 1
+      assert_appears_before 'data-testid="dashboard-last-coffee-timer"', 'data-testid="dashboard-latest-brew-card"'
+      assert_select "[data-testid=dashboard-latest-brew-card] > a", count: 1
+      assert_select "[data-testid=dashboard-previous-brew-card] > a", count: 0
       assert_select "section[data-testid=dashboard-metrics-grid].xl\\:grid-cols-4"
       assert_select "[data-testid=dashboard-metrics-grid] > article[data-testid=dashboard-metric-coffees-today]"
       assert_select "[data-testid=dashboard-metrics-grid] > article[data-testid=dashboard-metric-spent-this-week]"
@@ -519,7 +522,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "workspace dashboard latest coffee can be an external coffee" do
+  test "workspace dashboard shows one brew when a newer external coffee was logged" do
     workspace = workspaces(:household)
     latest_brew = brews(:morning_espresso)
     latest_brew.update!(occurred_at: Time.zone.local(2026, 6, 1, 8, 0, 0), rating: 5)
@@ -537,10 +540,9 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get dashboard_path
 
     assert_response :success
-    assert_select "h2", I18n.t("workspaces.show.hero.latest")
-    assert_select "[data-testid=dashboard-latest-coffee-card] a[href=?]", external_coffee_path(external)
-    assert_select "[data-testid=dashboard-latest-coffee-card] [data-testid=external-coffee-hero-card]", text: /Iced Latte/
-    assert_select "[data-testid=dashboard-latest-best-brew-card] a[href=?]", brew_path(latest_brew)
+    assert_select "[data-testid=dashboard-latest-brew-card] a[href=?]", brew_path(latest_brew)
+    assert_select "[data-testid=dashboard-previous-brew-card]", count: 0
+    assert_select "[data-testid=dashboard-recent-brews] a[href=?]", external_coffee_path(external), count: 0
   end
 
   test "workspace dashboard renders latest quick drip hero card" do
@@ -568,13 +570,13 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get dashboard_path
 
     assert_response :success
-    assert_select "[data-testid=dashboard-latest-coffee-card] a[href=?]", brew_path(brew)
-    assert_select "[data-testid=dashboard-latest-coffee-card] [data-testid=brew-hero-card][data-method=quick_drip]"
-    assert_select "[data-testid=dashboard-latest-coffee-card] [data-testid=quick-drip-machine-cups]", "6"
-    assert_select "[data-testid=dashboard-latest-coffee-card] [data-testid=brew-chart-grid]", count: 0
-    assert_select "[data-testid=dashboard-latest-coffee-card] [data-testid=brew-hero-backdrop]", 1
-    assert_select "[data-testid=dashboard-latest-coffee-card] img[data-testid=brew-hero-bean-image][src=?]", media_attachment_path(bean_photo, variant: :hero)
-    assert_select "[data-testid=dashboard-latest-coffee-card] img[data-testid=brew-hero-brew-image][src=?]", media_attachment_path(brew_photo, variant: :hero)
+    assert_select "[data-testid=dashboard-latest-brew-card] a[href=?]", brew_path(brew)
+    assert_select "[data-testid=dashboard-latest-brew-card] [data-testid=brew-hero-card][data-method=quick_drip]"
+    assert_select "[data-testid=dashboard-latest-brew-card] [data-testid=quick-drip-machine-cups]", "6"
+    assert_select "[data-testid=dashboard-latest-brew-card] [data-testid=brew-chart-grid]", count: 0
+    assert_select "[data-testid=dashboard-latest-brew-card] [data-testid=brew-hero-backdrop]", 1
+    assert_select "[data-testid=dashboard-latest-brew-card] img[data-testid=brew-hero-bean-image][src=?]", media_attachment_path(bean_photo, variant: :hero)
+    assert_select "[data-testid=dashboard-latest-brew-card] img[data-testid=brew-hero-brew-image][src=?]", media_attachment_path(brew_photo, variant: :hero)
   end
 
   test "dashboard hero uses the private recipient byline and eager-loaded avatars" do
@@ -591,12 +593,12 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get dashboard_path
 
     assert_response :success
-    assert_select "[data-testid=dashboard-latest-coffee-card] [data-testid=brew-recipient-badge][class*=?]", "bg-orange-100" do
+    assert_select "[data-testid=dashboard-latest-brew-card] [data-testid=brew-recipient-badge][class*=?]", "bg-orange-100" do
       assert_select "span", "For Petra"
     end
-    assert_select "[data-testid=dashboard-latest-coffee-card] [data-testid=brew-recipient-byline].text-stone-200", "Logged by Jens for Petra"
-    assert_select "[data-testid=dashboard-latest-coffee-card] img[data-testid=brew-logger-avatar]"
-    assert_select "[data-testid=dashboard-latest-coffee-card] img[data-testid=brew-recipient-avatar]"
+    assert_select "[data-testid=dashboard-latest-brew-card] [data-testid=brew-recipient-byline].text-stone-200", "Logged by Jens for Petra"
+    assert_select "[data-testid=dashboard-latest-brew-card] img[data-testid=brew-logger-avatar]"
+    assert_select "[data-testid=dashboard-latest-brew-card] img[data-testid=brew-recipient-avatar]"
   end
 
   test "shows onboarding for signed-in user without workspace" do

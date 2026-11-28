@@ -33,14 +33,13 @@ class HomeController < ApplicationController
       @open_bean_cockpit_entries = OpenBeanCockpit.new(workspace: current_workspace).call
       @stock_bean_shelf_entries = StockBeanShelf.new(workspace: current_workspace).call
       @open_beans = @open_bean_cockpit_entries.map(&:bean)
-      @latest_coffee = latest_dashboard_coffee
-      @latest_best_brew = dashboard_brews.where.not(rating: nil).order(rating: :desc, occurred_at: :desc, created_at: :desc).first
+      @recent_brews = recent_dashboard_brews
       @recent_activity = Activity::Query.new(
         workspace: current_workspace, membership: current_membership, user: Current.user
       ).recent_events(limit: 8)
     end
 
-    def dashboard_brews
+    def recent_dashboard_brews
       current_workspace.brews.includes(
         :grinder, :machine, :brew_preparation_tools,
         primary_photo_record: :blob,
@@ -48,16 +47,6 @@ class HomeController < ApplicationController
         bean: [ { primary_photo_record: :blob }, { photos_attachments: :blob } ],
         user: { avatar_attachment: :blob },
         recipient_user: { avatar_attachment: :blob }
-      )
-    end
-
-    def dashboard_external_coffees
-      current_workspace.external_coffees.includes(:user, :primary_photo_record, photos_attachments: :blob)
-    end
-
-    def latest_dashboard_coffee
-      (dashboard_brews.order(occurred_at: :desc, created_at: :desc).limit(1).to_a +
-        dashboard_external_coffees.order(occurred_at: :desc, created_at: :desc).limit(1).to_a)
-        .max_by { |record| [ record.occurred_at || Time.at(0), record.created_at || Time.at(0) ] }
+      ).order(occurred_at: :desc, created_at: :desc, id: :desc).limit(2).to_a
     end
 end

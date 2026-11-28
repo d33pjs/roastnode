@@ -52,6 +52,8 @@ Rails.application.routes.draw do
     post :signup, on: :member
   end
   get "gear" => "gear#index", as: :gear
+  resource :bean_link_import, path: BeanImportTemplate::PATH, only: %i[new show create]
+  resource :bean_import_link, path: "bean-import-link", only: %i[new create]
   resources :beans, only: %i[index new create show edit update destroy] do
     get :roaster_suggestions, on: :collection
     get :coffee_history_suggestions, on: :collection

@@ -1,0 +1,32 @@
+<section data-testid="statistics-waste-discarded" class="mt-4 rounded-2xl border border-rn-line bg-rn-surface p-4 shadow-sm sm:p-5">
+  <h3 class="font-extrabold text-rn-ink"><%= t("statistics.waste.discarded.title") %></h3>
+  <p class="mt-2 text-sm text-rn-muted"><%= t("statistics.waste.discarded.help") %></p>
+  <% if discarded[:grams].positive? %>
+    <dl class="mt-4 grid gap-4 sm:grid-cols-2">
+      <div>
+        <dt class="text-sm font-semibold text-rn-muted"><%= t("statistics.waste.discarded.weight") %></dt>
+        <dd data-testid="statistics-discarded-weight" class="mt-1 text-2xl font-black text-rn-ink"><%= statistics_grams(discarded[:grams], precision: 2) %></dd>
+      </div>
+      <div>
+        <dt class="text-sm font-semibold text-rn-muted"><%= t("statistics.waste.discarded.cost") %></dt>
+        <dd class="mt-1">
+          <span data-testid="statistics-discarded-cost" class="text-2xl font-black text-rn-ink"><%= statistics_money(discarded[:estimated_cost_cents]) %></span>
+          <% if discarded[:unpriced_grams].positive? %>
+            <p class="mt-1 text-sm text-rn-muted"><%= t("statistics.waste.discarded.unpriced", amount: statistics_grams(discarded[:unpriced_grams], precision: 2)) %></p>
+          <% end %>
+        </dd>
+      </div>
+    </dl>
+    <h4 class="mt-5 text-sm font-bold text-rn-ink"><%= t("statistics.waste.discarded.top_bags") %></h4>
+    <ul class="mt-2 grid gap-2">
+      <% discarded[:rankings].each do |row| %>
+        <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-rn-line pt-2 text-sm">
+          <%= link_to row[:bean].display_name, bean_path(row[:bean]), class: "min-w-0 break-words font-bold text-rn-ink underline decoration-rn-line underline-offset-4" %>
+          <span class="text-rn-muted"><%= statistics_grams(row[:grams], precision: 2) %> · <%= statistics_money(row[:estimated_cost_cents]) %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mt-4 text-sm text-rn-muted"><%= t("statistics.waste.discarded.empty") %></p>
+  <% end %>
+</section>

@@ -1,11 +1,14 @@
 <main class="rn-page">
   <section class="rn-shell max-w-4xl py-6 sm:px-6 lg:py-10">
-    <%= render "shared/back_link", label: t(".back"), path: beans_path %>
+    <%= render "shared/back_link", label: t(".back"), path: beans_path, prefer_referrer: @bean_import_notice.nil? %>
     <div class="mt-5">
       <p class="text-sm font-extrabold uppercase tracking-[0.08em] text-rn-muted"><%= t(".eyebrow") %></p>
       <h1 class="mt-2 text-3xl font-extrabold text-rn-ink sm:text-4xl"><%= t(".title") %></h1>
     </div>
 
-    <%= render "form", bean: @bean, submit_label: t(".create") %>
+    <% if @bean_import_notice %>
+      <p class="mt-4 rounded-2xl border border-rn-line bg-rn-surface p-4 text-sm font-semibold text-rn-muted"><%= t("bean_link_imports.#{@bean_import_notice}") %></p>
+    <% end %>
+    <%= render "beans/form", bean: @bean, submit_label: t(".create") %>
   </section>
 </main>

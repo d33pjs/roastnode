@@ -20,7 +20,7 @@ External Coffees are purchased or otherwise household-external coffee drinks log
 - Rating, private notes, public note, public/private links, and private photos in the first slice.
 - External Coffee Taste uses Brew-style choice controls with three visible choices per axis: Sour/Balanced/Bitter and Weak/Balanced/Strong, plus Unknown. Legacy stronger values remain readable for existing records.
 - Photo-forward External Coffee Hero Card that still works without a photo, rendered prominently on External Coffee detail pages and available in the Coffees hero-card history view. Private hero cards include the current workspace logo and logging user avatar when those identity images exist, and use a compact logged-at timestamp without seconds.
-- Dashboard recent activity includes External Coffees as concise activity rows. The dashboard's top "Latest coffee" hero can be either a Brew or an External Coffee; the "Latest best brew" hero remains Brew-only.
+- Dashboard recent activity includes External Coffees as concise activity rows. External Coffees also count toward the dashboard's last-coffee timer and appear in mixed Coffees history.
 - General history/activity participation, with separate External Coffee Comparison for price, rating, taste, drink type, and place.
 - Workspace JSON export, external-coffee CSV export, media ZIP export, instance backup, and empty-server restore coverage.
 

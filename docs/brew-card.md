@@ -31,7 +31,7 @@ The brew detail page and dashboard use compact Hero Brew Cards for screenshot-wo
 - Brew detail pages show the full log below the hero card, including channeling, notes, inventory weights, and timing fields that do not belong in the hero.
 - Existing private brew photos remain below the full log, followed by read-only related photos from the bean, grinder, machine, brewer, and selected preparation tools when those records have photos.
 - The card does not expose the user's email address.
-- The dashboard renders the latest brew and the latest highest-rated brew as hero cards after login.
+- The dashboard renders up to two hero cards for the most recent Espresso or Quick Drip brews in the active workspace, newest first by brew time.
 - Public brew share pages render a snapshot-driven public Hero Brew Card adapted from the private card's visual language. Its bottom gear/tool pills anchor to public product sections instead of private record routes.
 
 ## Recipient Identity

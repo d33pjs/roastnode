@@ -1,16 +1,40 @@
 class WorkspaceWasteStatistics
   LIMIT = 5
 
-  def initialize(beans:, brews:)
+  def initialize(beans:, brews:, discarded_deltas:)
     @beans = beans
     @espresso_brews = brews.select(&:espresso?)
+    @discarded_deltas = discarded_deltas
   end
 
   def call
-    { leftovers:, grounds:, channeling: }
+    { leftovers:, grounds:, channeling:, discarded: }
   end
 
   private
+    def discarded
+      rows = @beans.filter_map do |bean|
+        grams = -@discarded_deltas.fetch(bean.id, 0)
+        next unless grams.positive?
+
+        { bean:, grams:, estimated_cost_cents: price_for(bean, grams) }
+      end
+      priced_costs = rows.filter_map { |row| row[:estimated_cost_cents] }
+      estimated_cost_cents = priced_costs.sum.round if priced_costs.any?
+      {
+        grams: rows.sum { |row| row[:grams] },
+        estimated_cost_cents:,
+        unpriced_grams: rows.select { |row| row[:estimated_cost_cents].nil? }.sum { |row| row[:grams] },
+        rankings: rows.sort_by { |row| [ -row[:grams], row[:bean].display_name, row[:bean].id ] }.first(LIMIT)
+      }
+    end
+
+    def price_for(bean, grams)
+      return if bean.purchase_price_cents.nil? || !bean.bag_size_grams.to_d.positive?
+
+      grams * bean.purchase_price_cents / bean.bag_size_grams
+    end
+
     def leftovers
       @beans.select { |bean| bean.opened_on.present? && (bean.finished? || bean.archived?) && bean.remaining_grams.positive? }
         .map { |bean| { bean:, grams: bean.remaining_grams } }

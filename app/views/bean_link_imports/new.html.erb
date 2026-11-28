@@ -1,0 +1,21 @@
+<main class="rn-page">
+  <section class="rn-shell max-w-2xl py-6 sm:px-6 lg:py-10">
+    <%= render "shared/back_link", label: t("beans.new.back"), path: beans_path %>
+    <h1 class="mt-5 text-3xl font-black text-rn-ink"><%= t(".title") %></h1>
+    <p class="mt-2 text-sm font-semibold text-rn-muted"><%= t(".description") %></p>
+
+    <%= form_with url: bean_link_import_path, data: { turbo: false }, class: "mt-6 grid gap-4 rounded-2xl border border-rn-line bg-rn-surface p-4 shadow-sm sm:p-5" do %>
+      <% if @link_error %>
+        <p role="alert" class="text-sm font-bold text-red-700 dark:text-red-300"><%= @link_error %></p>
+      <% end %>
+      <div>
+        <%= label_tag :bean_link, t(".url"), class: "block text-sm font-extrabold text-rn-muted" %>
+        <%= url_field_tag :bean_link, @bean_link, class: "mt-1 w-full rounded-2xl border border-rn-line bg-rn-canvas px-3 py-2.5 text-rn-ink",
+          required: true, maxlength: 3000, autocomplete: "off", spellcheck: false, placeholder: "https://beanconqueror.com/?qr=…" %>
+      </div>
+      <%= submit_tag t(".preview"), class: "justify-self-start rounded-2xl bg-[var(--rn-accent-strong)] px-4 py-3 text-sm font-extrabold text-white hover:opacity-90" %>
+    <% end %>
+
+    <%= link_to t("bean_import_links.new.title"), new_bean_import_link_path, class: "mt-4 inline-block text-sm font-extrabold text-rn-ink underline" %>
+  </section>
+</main>

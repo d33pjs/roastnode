@@ -2,6 +2,14 @@
 
 Beanconqueror Import brings the first practical subset of a Beanconqueror JSON export into the active Roastnode workspace.
 
+## Importing a Coffee by Link
+
+Use **Beans → Import a bean link** to paste a Beanconqueror roaster QR URL, such as `https://beanconqueror.com/?qr=b752c21b`. Roastnode reads the eight-character code and queries Beanconqueror's fixed HTTPS roaster API. No Beanconqueror installation or account is needed. The request sends only the roaster code and does not follow redirects or load attachments. User-generated Beanconqueror share links and full JSON exports use different formats. The full-export workflow is described below.
+
+The preview is the normal editable new-bean form. It creates a stock bag in the active workspace only when a workspace writer saves it. The roaster's listed price lacks a currency, so the purchase price can be entered manually. Importing the same coffee again lets the user add another bag and choose whether to link its coffee history.
+
+Roasters can open `/bean-import-link/new` on a reachable Roastnode instance without signing in. The form generates an **Add to Roastnode** link for a product page or bag label. A link contains only the public product fields entered for it, using a bounded, versioned payload. It does not depend on a saved source bean, publication record, or workspace. A recipient can open the link on the instance that generated it, or paste it into their own instance without contacting the original host. Both paths require workspace write access to preview and save a bag.
+
 ## Included Now
 
 - Owner/admin upload screen for Beanconqueror JSON exports.
