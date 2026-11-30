@@ -37,4 +37,13 @@ class HomepageTokenTest < ActiveSupport::TestCase
       HomepageToken.issue!(workspace: workspaces(:household), name: "Homepage", time_zone: "UTC")
     end
   end
+
+  test "deleting a household revokes its Homepage credential" do
+    workspace = Workspace.create!(name: "Temporary household", kind: :household, default_currency: "EUR")
+    token = HomepageToken.issue!(workspace:, name: "Homepage", time_zone: "UTC")
+
+    workspace.destroy_with_history!
+
+    assert_nil HomepageToken.authenticate(token)
+  end
 end

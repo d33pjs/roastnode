@@ -22,7 +22,7 @@ bin/rails 'roastnode:homepage:issue[42,Santiago Homepage,Europe/Berlin]'
 bin/rails 'roastnode:homepage:revoke[42,Santiago Homepage]'
 ```
 
-Issuance prints the bearer token once. Save it in Ansible Vault or your dashboard’s secret store. Roastnode stores only the SHA-256 digest. For rotation, issue a credential with a new name, update the dashboard and verify it, then revoke the old credential. Workspace exports and logical instance backup archives omit dashboard credentials. Issue fresh credentials after restoring to a new instance.
+Issuance prints the bearer token once. Save it in Ansible Vault or your dashboard’s secret store. Roastnode stores only the SHA-256 digest. For rotation, issue a credential with a new name, update the dashboard and verify it, then revoke the old credential. Deleting a household revokes all its credentials. Workspace exports and logical instance backup archives omit dashboard credentials. Issue fresh credentials after restoring to a new instance.
 
 ## Configure the service widget
 
