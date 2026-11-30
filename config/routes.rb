@@ -16,6 +16,7 @@ Rails.application.routes.draw do
 
   root "home#index"
   get "dashboard" => "home#dashboard", as: :dashboard
+  get "api/v1/homepage/summary" => "api/v1/homepage_summaries#show", format: false
   get "activity" => "activity#index", as: :activity
   get "instance_admin" => "instance_admin#index", as: :instance_admin
   namespace :instance_admin, path: "instance_admin" do

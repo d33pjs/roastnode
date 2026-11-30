@@ -1,10 +1,12 @@
 # Roastnode Current Status
 
-Last reviewed: 2026-11-28
+Last reviewed: 2026-11-30
 
 This is the compact public status ledger for humans and AI agents. It distills the original product context plus the slice docs in this repository. Update it whenever a slice changes what is done or intentionally deferred.
 
 ## Built Now
+
+- Homepage can display household brew and bag counts from a read-only JSON endpoint using a revocable bearer token and an explicit reporting timezone. See [Homepage Integration](homepage-integration.md).
 
 - Statistics compares espresso beverage yield across linked coffees at the same recorded Bean In, temperature, and total time. The dot plot distinguishes recorded flow-control use and shows the sample behind each consistency estimate. Statistics also totals beans explicitly discarded when finishing bags, with estimated cost and unpriced grams. See [Statistics](statistics.md) and [Inventory Adjustments](inventory-adjustments.md).
 - The dashboard highlights the two latest saved brews. The Beans page accepts Beanconqueror roaster QR links and portable Roastnode import links, with an editable preview before saving. Roasters can generate a link without a Roastnode account. See [Brew Card](brew-card.md) and [Beanconqueror Import](beanconqueror-import.md).

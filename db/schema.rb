@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_21_091000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -340,6 +340,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_21_091000) do
     t.index ["workspace_id", "grinder_id", "occurred_at"], name: "idx_on_workspace_id_grinder_id_occurred_at_9d56eb2979"
     t.index ["workspace_id", "user_id", "confirmation_key"], name: "index_grinder_uses_on_confirmation", unique: true
     t.index ["workspace_id"], name: "index_grinder_uses_on_workspace_id"
+  end
+
+  create_table "homepage_tokens", force: :cascade do |t|
+    t.bigint "workspace_id", null: false
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.string "time_zone", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_homepage_tokens_on_token_digest", unique: true
+    t.index ["workspace_id", "name"], name: "index_homepage_tokens_on_workspace_id_and_name", unique: true
   end
 
   create_table "household_invites", force: :cascade do |t|
@@ -716,6 +727,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_21_091000) do
   add_foreign_key "grinder_uses", "equipment", column: "grinder_id"
   add_foreign_key "grinder_uses", "users"
   add_foreign_key "grinder_uses", "workspaces"
+  add_foreign_key "homepage_tokens", "workspaces"
   add_foreign_key "household_invites", "users", column: "accepted_by_id"
   add_foreign_key "household_invites", "users", column: "created_by_id"
   add_foreign_key "household_invites", "workspaces"
