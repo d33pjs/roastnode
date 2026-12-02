@@ -37,6 +37,8 @@ class StatisticsController < ApplicationController
       return unless params.key?(:yield_setup)
 
       setup = params[:yield_setup]
+      return if setup.is_a?(ActionController::Parameters) && setup.key?(:bean_weight_grams) && !setup.key?(:dose_grams)
+
       WorkspaceEspressoYieldStatistics::FIELDS.index_with do |field|
         value = setup[field] if setup.is_a?(ActionController::Parameters)
         value.is_a?(String) ? value.first(24) : ""

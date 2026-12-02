@@ -1,16 +1,22 @@
 # Roastnode Dependency Audit
 
-Reviewed on 2026-11-25 for the Dependabot dependency refresh.
+Reviewed on 2026-12-02 for the dependency refresh.
 
 ## Result
 
 - Status: Ruby is pinned to the fixed latest stable 4.0.10. Rails and all 12 framework companion gems remain patched to 8.1.4.1. Fresh RubySec and importmap audits report zero matches.
 - Ecosystems reviewed: Ruby/RubyGems, importmap-vendored JavaScript, GitHub Actions, Gitea Actions, Docker/runtime images, and downloaded CI security tools.
 - Ruby packages: 135 unique locked specs: 28 Gemfile declarations, 27 locked direct specs, and 108 transitive specs. `tzinfo-data` is declared but not locked for the selected platforms.
-- RubySec database commit `c87703e7f2c64f8745ce032711308a17d10cda55` contained 1,411 advisories when refreshed on 2026-11-25. No locked gems matched. Ruby2Shell affects the interpreter and is verified separately against the upstream advisory and runtime pin.
+- RubySec database commit `f77eb446ec31d7d1d1a56a1b06f76372d56f628f` contained 1,414 advisories when refreshed on 2026-12-02. No locked gems matched. Ruby2Shell affects the interpreter and is verified separately against the upstream advisory and runtime pin.
 - Advisory policy: `config/bundler-audit.yml` has no ignored advisories.
 - Importmap reported no vulnerable or outdated packages. Brakeman 8.1.1 scanned Rails 8.1.4.1 with zero errors or warnings.
 - `bundle outdated --strict` reported `Bundle up to date!`. BinData 3.0.1, Marcel 2.1.0 and net-ssh 8.1.2 exceed the versions their parent gems accept.
+
+## 2026-12-02 Dependency Refresh
+
+- Updated Crass 1.0.9, GlobalID 1.5.0, JWT 3.3.2, Public Suffix 7.1.0, Puma 8.1.4, RubyZip 3.7.1, WebAuthn 3.5.2, websocket-driver 0.9.2, and websocket-extensions 0.3.0. Bundler retained platform and checksum coverage.
+- Updated Node.js 26.14.0, ruby/setup-ruby 1.346.0, actions/setup-node 7.2.0, cdxgen 13.9.0, Waybill 0.19.0, and Cosign 3.1.6. Refreshed the digest for Gitea's Ubuntu 24.04 runner image. Workflow actions use immutable commits and scanner downloads use published SHA-256 digests. [Node.js](https://nodejs.org/en/blog/release/v26.14.0), [cdxgen](https://github.com/cdxgen/cdxgen/releases/tag/v13.9.0), [Waybill](https://github.com/kusari-oss/waybill/releases/tag/v0.19.0), [Cosign](https://github.com/sigstore/cosign/releases/tag/v3.1.6)
+- Ruby 4.0.10, Rails 8.1.4.1, Bundler 4.1.1 and Chart.js 4.6.2 already match their latest stable releases. PostgreSQL 17.12 is the current patch for the repository's development and CI major. [PostgreSQL supported versions](https://www.postgresql.org/support/versioning/)
 
 ## 2026-11-25 Dependabot Dependency Refresh
 

@@ -1,5 +1,5 @@
 class WorkspaceEspressoYieldStatistics
-  FIELDS = %i[bean_weight_grams brew_temperature_celsius total_time_seconds].freeze
+  FIELDS = %i[dose_grams brew_temperature_celsius total_time_seconds].freeze
 
   def initialize(brews:, inputs:)
     @brews = brews
@@ -58,6 +58,7 @@ class WorkspaceEspressoYieldStatistics
       weights = shots.map(&:beverage_grams)
       average = weights.sum / weights.size
       minimum, maximum = weights.minmax
+      gap = maximum - minimum if weights.many?
       {
         bean: ordered_shots.first.bean,
         shots: ordered_shots,
@@ -65,7 +66,8 @@ class WorkspaceEspressoYieldStatistics
         maximum:,
         average:,
         deviation: sample_deviation(weights, average),
-        points: shots.map { |brew| [ brew.beverage_grams, brew.flow_control_used? ] }.uniq
+        gap:,
+        points: shots.map { |brew| [ brew.beverage_grams, brew.flow_control_used? ] }.tally
       }
     end
 

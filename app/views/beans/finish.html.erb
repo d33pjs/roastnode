@@ -15,7 +15,7 @@
           <% destinations = @leftover_destinations.map do |bean|
                [t(".bag_option", name: bean.display_name, amount: statistics_grams(bean.remaining_grams), status: t("beans.statuses.#{bean.bag_status}")), bean.id]
              end %>
-          <%= form.select :destination, [[t(".keep"), ""], *destinations, [t(".new_bag"), "new"], [t(".discard"), "discard"]], {}, class: "mt-3 min-h-11 w-full min-w-0 rounded-xl border border-rn-line bg-rn-surface px-3 py-2 text-rn-ink" %>
+          <%= form.select :destination, [[t(".keep"), ""], *destinations, [t(".new_bag"), "new"]], {}, class: "mt-3 min-h-11 w-full min-w-0 rounded-xl border border-rn-line bg-rn-surface px-3 py-2 text-rn-ink" %>
         </div>
       <% end %>
       <%= form.submit t(".confirm"), class: "min-h-11 rounded-xl bg-[var(--rn-accent-strong)] px-4 py-3 font-bold text-[var(--rn-canvas)]" %>

@@ -21,9 +21,27 @@ class BeanLeftoversControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=bean-finish-remaining]", text: /150/
     assert_select "option[value=?]", destination.id.to_s
     assert_select "option[value=new]", text: "Move leftovers to a new bag"
-    assert_select "option[value=discard]", text: "Throw away the remaining beans"
+    assert_select 'option[value=""]', text: "Finish and record leftover weight"
+    assert_select "option[value=discard]", count: 0
     assert_select "option[value=?]", beans(:other_workspace_open).id.to_s, count: 0
     assert_select "option[value=?]", beans(:second_open_household).id.to_s, count: 0
+  end
+
+  test "finishing with recorded leftover weight preserves it for statistics" do
+    sign_in_as(users(:one))
+    source = beans(:open_household)
+
+    assert_no_difference -> { source.inventory_adjustments.count } do
+      patch finish_bean_path(source), params: { destination: "" }
+    end
+
+    assert_redirected_to bean_path(source)
+    assert source.reload.finished?
+    assert_equal 150.to_d, source.remaining_grams
+    assert_equal 100.to_d, source.finished_used_grams
+
+    get statistics_path
+    assert_select "[data-testid=statistics-waste-leftovers]", text: /150g/
   end
 
   test "discarding leftovers finishes the bag and records only the actual waste once" do

@@ -29,7 +29,7 @@ Roastnode's first analytics slice is a private workspace statistics page at `/st
 - Preparation tool detail analytics through `PreparationToolStatistics`.
 - Statistics links to all-time brew history through a page-level all-brews button and the total-brews card.
 - The dashboard's live time-since-last-coffee timer uses only non-guest brews plus External Coffee records. Brews marked as served for guests stay in history and inventory accounting but do not reset that timer.
-- Six dashboard comparison cards render their last-four-period trend as quiet, non-interactive Chart.js line/area backgrounds. Chart.js 4.5.1 is vendored locally, loaded only when those Stimulus controllers connect, and the visible comparison sentence remains the accessible meaning.
+- Six dashboard comparison cards render their last-four-period trend as quiet, non-interactive Chart.js line/area backgrounds. Chart.js is vendored locally and loaded only when those Stimulus controllers connect. The visible comparison sentence conveys the trend.
 
 ## Cost Rules
 
@@ -40,10 +40,10 @@ Roastnode's first analytics slice is a private workspace statistics page at `/st
 
 ## Espresso Yield Consistency
 
-- The comparison uses the selected dates and people. Eligible shots have positive measurements for beverage yield, Bean In, brew temperature, and total time. The selected inputs match saved values exactly, and follow the user's decimal format. Quick Drip and incomplete espresso samples are excluded.
+- The comparison uses the selected dates and people. Eligible shots have positive measurements for beverage yield, ground coffee dose, brew temperature, and total time. The selected inputs match saved values exactly and follow the user's decimal format. Quick Drip and incomplete espresso samples are excluded. Old comparison URLs using Bean In open the suggested dose-based setup.
 - The suggested setup favors the most coffees with repeat shots, then the most coffees and shots overall. Enter a different setup to override it. Explicit setups persist when changing the date or people filters.
-- Bags in the same `CoffeeHistory` are one coffee. The comparison shows sample count, minimum, maximum, average, and sample standard deviation in grams. Coffee rows are ordered from lowest to highest standard deviation at displayed precision. One-shot coffees appear after the measured spreads and require another shot for ranking.
-- The dot plot uses the same beverage-weight axis across coffee rows. Identical marks may overlap. A diamond marks explicit flow-control use, such as the Lelit paddle. Each private shot link shows its exact yield and saved flow-control state. Missing flow-control entries appear as unrecorded.
+- Bags in the same `CoffeeHistory` are one coffee. The comparison shows shot count, average, minimum, maximum, the gap between the minimum and maximum, and sample standard deviation in grams. Coffee rows are ordered from lowest to highest standard deviation at displayed precision. The gap and standard deviation require at least two shots.
+- One scatter plot uses a common beverage-weight scale across all coffees, with a range line and an average marker for each coffee. Larger marks indicate repeated yields of the same weight in the same marker category. A diamond marks explicit flow-control use, such as the Lelit paddle. The private shot list shows exact yields and distinguishes used, unused, and unrecorded flow control.
 - The comparison measures consistency among the logged shots. Other factors such as grinder setting, machine and pressure control may vary across shots.
 
 ## Date Range Rules
@@ -87,7 +87,7 @@ Roastnode's first analytics slice is a private workspace statistics page at `/st
 
 ## Discarded Beans
 
-- Total discarded grams and the top five bags by discarded weight use explicit `discard` inventory adjustments recorded when finishing a bag. The date filters apply to the disposal time and totals cover the active workspace across all people.
+- Total discarded grams and the top five bags by discarded weight use existing explicit `discard` inventory adjustments. The date filters apply to the disposal time and totals cover the active workspace across all people. The current Finish bag flow records leftover weight in **Most leftovers**.
 - Estimated cost uses the bag's saved purchase price divided by its original weight, multiplied by discarded grams. The total rounds after summing. Discarded weight from bags with missing prices is shown alongside the known estimate. A recorded zero price counts as a known cost.
 - Remaining inventory, manual corrections, transfer pairs, and measured grounds are outside this total. Discarded weight and cost analytics are private.
 

@@ -22,7 +22,7 @@ Keep all inventory mutations workspace-scoped and guarded by the current workspa
 
 ## Moving Leftovers
 
-**Mark as finished** opens a confirmation page with current remaining grams. Keep the leftovers recorded on this bag, move all remaining beans to a matching bag, or choose **Throw away the remaining beans**. Matches require the same grind state and either shared CoffeeHistory or the same normalized coffee/roaster names within the active workspace. An unopened destination is opened as part of the move. **Move leftovers to a new bag** duplicates and opens a fresh bag before adding the leftovers. Finished bags with remaining grams have a **Move or discard leftovers** action.
+**Mark as finished** opens a confirmation page with current remaining grams. Use **Finish and record leftover weight** when discarding the beans. The saved weight stays on the finished bag and appears in **Most leftovers**. You can also move all remaining beans to a matching bag. Matches require the same grind state and either shared CoffeeHistory or the same normalized coffee/roaster names within the active workspace. An unopened destination is opened as part of the move. **Move leftovers to a new bag** duplicates and opens a fresh bag before adding the leftovers. Finished bags with recorded leftovers have a **Move leftovers** action.
 
 Weigh the old bag with **Adjust inventory** before moving it when the measured amount differs. Transfers lock both bags in stable ID order, recheck eligibility, move all remaining grams, and finish the source in one transaction. Repeated requests cannot transfer the same grams twice. Both sides receive a signed ledger row with `reason = "transfer"`, with zero net inventory change. Activity events and public snapshot refresh roll back with the move on failure. Stock/archived sources and finished/archived/unrelated/foreign destinations are rejected.
 
@@ -30,6 +30,6 @@ Bag size and purchase price remain the original purchased amount. Finished usage
 
 ## Discarding Leftovers
 
-**Throw away the remaining beans** clears the recorded remaining weight and writes a single negative inventory adjustment with `reason = "discard"`. The finish status, adjustment, activity events and public snapshot refresh are atomic. An already finished bag retains its finish date. Finished usage excludes discarded weight. Workspace exports and instance backups preserve discard adjustments with the existing format. Private waste statistics use the adjustment date and estimate the expense from the saved bag price and weight. See [Statistics](statistics.md).
+Previously recorded `discard` inventory adjustments still appear in private waste statistics. These adjustments cleared the remaining weight and excluded it from finished usage. Workspace exports and instance backups preserve the adjustments with the existing format. Private waste statistics use the adjustment date and estimate the expense from the saved bag price and weight. See [Statistics](statistics.md).
 
 If a discarded bag still has beans, record the measured weight with **Adjust inventory** before reopening. Editing the bag to Open or Stock also requires a positive remaining weight. A blank remaining weight preserves the saved inventory on bags with discard history.

@@ -7,7 +7,7 @@ Roastnode is a Rails 8.1 app generated in the repository root.
 - Ruby 4.0.10 through rbenv or another Ruby version manager
 - RubyGems and Bundler 4.1.1
 - Rails 8.1.4.1 or a newer compatible 8.1 patch (installed by Bundler)
-- Node.js 26.13.1 for the JavaScript controller tests (no npm install required)
+- Node.js 26.14.0 for the JavaScript controller tests (no npm install required)
 - Docker Desktop with Docker Compose
 - PostgreSQL 17.12 is the default Compose image
 - libvips for Active Storage image variants (`brew install vips` on macOS or `apt install libvips` on Debian/Ubuntu)
