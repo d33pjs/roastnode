@@ -83,7 +83,7 @@ If exodos.io settings are missing, the workflow keeps the SBOM artifact but skip
    git push origin v0.1.0
    ```
 
-   Put the reviewed public changelog in the annotated tag message. The release workflow uses `--notes-from-tag`, so GitHub publishes that changelog together with the digest/SBOM assets before release immutability takes effect. An explicit instruction to release without further approval authorizes this step without another confirmation.
+   Put the public changelog in the annotated tag message. The release workflow uses `--notes-from-tag`, so GitHub publishes that changelog with the digest and SBOM assets before release immutability takes effect. A request to deploy authorizes publishing the changelog and tag. For tag-only requests, obtain changelog approval unless the user already approved it or waived review.
 
 4. Confirm Gitea mirrored the tag to GitHub.
 5. Confirm the GitHub `Release Container` workflow starts automatically from the mirrored tag.
