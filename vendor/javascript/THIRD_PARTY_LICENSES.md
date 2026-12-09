@@ -1,8 +1,8 @@
 # Third-party JavaScript licenses
 
-## Chart.js 4.6.2
+## Chart.js 4.6.3
 
-Source: https://github.com/chartjs/Chart.js/tree/v4.6.2
+Source: https://github.com/chartjs/Chart.js/tree/v4.6.3
 
 The MIT License (MIT)
 

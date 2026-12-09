@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       # Keep ruby/setup-ruby and Active Storage's libvips requirement independent of runner labels.
-      image: docker.io/gitea/runner-images:ubuntu-24.04@sha256:358686a98e30eea3c37ff6485815fbc33922c30cbc9a517748282a75754038d9
+      image: docker.io/gitea/runner-images:ubuntu-24.04@sha256:952327990c9d5bcae2e16886d85cf54d9e59f4ef9e943908da8d8a79b76c0e80
     defaults:
       run:
         shell: bash
@@ -43,8 +43,8 @@ jobs:
       SOURCE_MIKEBOM_CDX_SBOM: roastnode-source-${{ github.sha }}.mikebom.cdx.json
       CDXGEN_VERSION: v13.9.0
       CDXGEN_SHA256: 5e4960e692569f487331709aa112c9ef04428be97de267188e0f5fcf5fe5d47c
-      WAYBILL_VERSION: v0.19.0
-      WAYBILL_SHA256: c1bbec19e3f537a420f220db236382af3078a5115fb143a733966dfa5048cc31
+      WAYBILL_VERSION: v0.20.0
+      WAYBILL_SHA256: 4852f1ad2b2922037766f1c4c4a9307dd4603772afcceed33f79f45312e48a68
       EXODOS_API_TOKEN: ${{ secrets.EXODOS_API_TOKEN }}
       EXODOS_API_URL: ${{ vars.EXODOS_API_URL }}
       EXODOS_INVENTORYROOT_SYFT_SPDX_ID: ${{ vars.EXODOS_INVENTORYROOT_SYFT_SPDX_ID }}
@@ -70,15 +70,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: set up ruby
-        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
-          rubygems: "4.1.1"
+          rubygems: "4.1.2"
           bundler-cache: true
 
       - name: Set up Node for JavaScript tests
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.14.0"
+          node-version: "26.15.0"
 
       - name: Test JavaScript controllers
         run: node --test test/javascript/*.mjs

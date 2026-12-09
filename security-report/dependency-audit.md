@@ -1,16 +1,23 @@
 # Roastnode Dependency Audit
 
-Reviewed on 2026-12-02 for the dependency refresh.
+Reviewed on 2026-12-09 for the dependency refresh.
 
 ## Result
 
 - Status: Ruby is pinned to the fixed latest stable 4.0.10. Rails and all 12 framework companion gems remain patched to 8.1.4.1. Fresh RubySec and importmap audits report zero matches.
 - Ecosystems reviewed: Ruby/RubyGems, importmap-vendored JavaScript, GitHub Actions, Gitea Actions, Docker/runtime images, and downloaded CI security tools.
 - Ruby packages: 135 unique locked specs: 28 Gemfile declarations, 27 locked direct specs, and 108 transitive specs. `tzinfo-data` is declared but not locked for the selected platforms.
-- RubySec database commit `f77eb446ec31d7d1d1a56a1b06f76372d56f628f` contained 1,414 advisories when refreshed on 2026-12-02. No locked gems matched. Ruby2Shell affects the interpreter and is verified separately against the upstream advisory and runtime pin.
+- RubySec database commit `42b7067c1038dd81ccac1ce45283fa3fb1ad6165` contained 1,443 advisories when refreshed on 2026-12-09. No locked gems matched. Ruby2Shell affects the interpreter and is verified separately against the upstream advisory and runtime pin.
 - Advisory policy: `config/bundler-audit.yml` has no ignored advisories.
 - Importmap reported no vulnerable or outdated packages. Brakeman 8.1.1 scanned Rails 8.1.4.1 with zero errors or warnings.
-- `bundle outdated --strict` reported `Bundle up to date!`. BinData 3.0.1, Marcel 2.1.0 and net-ssh 8.1.2 exceed the versions their parent gems accept.
+- `bundle outdated --strict` reported `Bundle up to date!`. BinData 3.0.1, Marcel 2.1.0 and net-ssh 8.3.0 exceed the versions their parent gems accept.
+
+## 2026-12-09 Dependabot Dependency Refresh
+
+- Updated pg to 1.7.1, JWT to 3.4.0, and image_processing to 2.3.1, which supersedes Dependabot's 2.3.0 proposal. The full bundle update also selected Action Text Trix 2.1.20, DRb 2.3.0, net-sftp 4.2.1, Prism 2.2.0, Puma 8.2.0 and Tailwind CSS 4.3.5. Bundler retained platform and checksum coverage. [pg PR](https://github.com/d33pjs/roastnode/pull/130), [JWT PR](https://github.com/d33pjs/roastnode/pull/131), [image_processing PR](https://github.com/d33pjs/roastnode/pull/132)
+- Updated RubyGems and Bundler to 4.1.2 and vendored Chart.js 4.6.3 from the SHA-512-verified npm tarball. The browser bundle includes `@kurkle/color` 0.6.6. [Bundler](https://rubygems.org/gems/bundler/versions/4.1.2), [Chart.js](https://github.com/chartjs/Chart.js/releases/tag/v4.6.3)
+- Updated CI to Node.js 26.15.0, ruby/setup-ruby 1.349.0, Waybill 0.20.0, and the current digest for the Ubuntu 24.04 runner image. The Waybill archive matched the publisher's SHA-256 digest. The other pinned actions and release tools matched current stable upstream releases. [Node.js](https://nodejs.org/dist/v26.15.0/), [ruby/setup-ruby](https://github.com/ruby/setup-ruby/releases/tag/v1.349.0), [Waybill](https://github.com/kusari-oss/waybill/releases/tag/v0.20.0)
+- Ruby 4.0.10 and Rails 8.1.4.1 are current stable releases. PostgreSQL 17.12 is the current patch for the repository's Compose and CI defaults. The Dependabot pull requests were reviewed. GitHub restricted access to its repository alerts API, so advisory results come from the RubySec and importmap audits. [Ruby releases](https://www.ruby-lang.org/en/downloads/releases/), [PostgreSQL supported versions](https://www.postgresql.org/support/versioning/)
 
 ## 2026-12-02 Dependency Refresh
 
@@ -404,7 +411,7 @@ All third-party workflow actions are pinned to reviewed full commit SHAs, with t
 
 ### `bindata` 3.x
 
-`bundle outdated` without strict compatibility filtering reports `bindata` 3.0.1, but WebAuthn 3.5.1 and TPM Key Attestation 0.14.2 both require `bindata ~> 2.4`. Version 2.5.1 has no matching RubySec advisory, so this is accepted until both parents widen their constraints.
+`bundle outdated` without strict compatibility filtering reports `bindata` 3.0.1, but WebAuthn 3.5.2 and TPM Key Attestation 0.14.2 both require `bindata ~> 2.4`. Version 2.5.1 has no matching RubySec advisory, so this is accepted until both parents widen their constraints.
 
 ### JSON 3.x — resolved on 2026-10-03
 
@@ -416,17 +423,17 @@ Marcel 2.1.0 is available, but Active Storage 8.1.4.1 requires `marcel ~> 1.0`. 
 
 ### net-ssh 8.x; Prism 2.x resolved
 
-Kamal 2.12.0 requires net-ssh `~> 7.3`, so the current refresh uses 7.3.10 rather than 8.1.2. Prism 2.1.0 is now admitted by the current Minitest and RuboCop AST versions and is present in the lockfile. The constrained net-ssh version has no matching advisory in the fresh RubySec audit.
+Kamal 2.12.0 requires net-ssh `~> 7.3`, so the current refresh uses 7.3.10. Prism 2.2.0 is present in the lockfile. The constrained net-ssh version has no matching advisory in the fresh RubySec audit.
 
 ### Chart.js's bundled color helper
 
-The official Chart.js 4.6.2 browser distribution embeds `@kurkle/color` 0.6.6, as
+The official Chart.js 4.6.3 browser distribution embeds `@kurkle/color` 0.6.6, as
 recorded in its upstream source map. The vendored browser file matches the
 SHA-512-verified npm distribution.
 
-### Ruby 4 — resolved on 2026-10-20; PostgreSQL 18 deferred
+### Ruby and PostgreSQL defaults
 
-Ruby 4.0.10 is now installed and verified with the full Rails/browser suites, native extensions and production asset compilation. The runtime requirement, Docker and CI agree. PostgreSQL remains on the current supported 17.12 patch; moving the existing cluster to PostgreSQL 18.7 requires a separate explicit data-volume migration.
+Ruby 4.0.10 is now installed and verified with the full Rails/browser suites, native extensions and production asset compilation. The runtime requirement, Docker and CI agree. The repository's default PostgreSQL image uses 17.12. Self-hosters upgrading an existing data volume to a newer major must migrate their data.
 
 ## Supply-Chain and License Review
 
@@ -434,7 +441,7 @@ Ruby 4.0.10 is now installed and verified with the full Rails/browser suites, na
 - The lockfile contains checksums for all locked gems.
 - No likely typo-squatted or dependency-confusion package names were identified.
 - All reviewed Ruby packages declare a license. Brakeman's custom public-use license is retained as an informational note; no new license conflict was introduced.
-- Chart.js 4.6.2 includes `@kurkle/color` 0.6.6, with both MIT license notices in the vendored JavaScript directory.
+- Chart.js 4.6.3 includes `@kurkle/color` 0.6.6, with both MIT license notices in the vendored JavaScript directory.
 - Elms Sans remains pinned to the selected upstream source revision.
 
 ## Historical Verification — 2026-08-20
