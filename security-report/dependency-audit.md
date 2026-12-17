@@ -1,16 +1,23 @@
 # Roastnode Dependency Audit
 
-Reviewed on 2026-12-09 for the dependency refresh.
+Reviewed on 2026-12-17 for the dependency refresh.
 
 ## Result
 
 - Status: Ruby is pinned to the fixed latest stable 4.0.10. Rails and all 12 framework companion gems remain patched to 8.1.4.1. Fresh RubySec and importmap audits report zero matches.
 - Ecosystems reviewed: Ruby/RubyGems, importmap-vendored JavaScript, GitHub Actions, Gitea Actions, Docker/runtime images, and downloaded CI security tools.
 - Ruby packages: 135 unique locked specs: 28 Gemfile declarations, 27 locked direct specs, and 108 transitive specs. `tzinfo-data` is declared but not locked for the selected platforms.
-- RubySec database commit `42b7067c1038dd81ccac1ce45283fa3fb1ad6165` contained 1,443 advisories when refreshed on 2026-12-09. No locked gems matched. Ruby2Shell affects the interpreter and is verified separately against the upstream advisory and runtime pin.
+- RubySec database commit `cf27dfb54c8d4d9e765143f95fa7798a2b1e3231` contained 1,465 advisories when refreshed on 2026-12-17. No locked gems matched. Ruby2Shell affects the interpreter and is verified separately against the upstream advisory and runtime pin.
 - Advisory policy: `config/bundler-audit.yml` has no ignored advisories.
 - Importmap reported no vulnerable or outdated packages. Brakeman 8.1.1 scanned Rails 8.1.4.1 with zero errors or warnings.
 - `bundle outdated --strict` reported `Bundle up to date!`. BinData 3.0.1, Marcel 2.1.0 and net-ssh 8.3.0 exceed the versions their parent gems accept.
+
+## 2026-12-17 Dependabot Dependency Refresh
+
+- Updated all ten gems proposed in Dependabot PRs [#133](https://github.com/d33pjs/roastnode/pull/133) through [#142](https://github.com/d33pjs/roastnode/pull/142). The bundle selected reline 0.8.0, io-console 0.9.6, Prism 2.3.0, date 3.7.1, URI 1.1.4, net-imap 0.6.9, JSON 3.3.1, BigDecimal 4.1.4, Bootsnap 1.27.0 and debug 1.12.0. The date, URI and debug releases supersede the proposed versions.
+- Also updated action_text-trix 2.1.21, Crass 1.0.10, ERB 6.1.0, OpenSSL 4.1.0, RBS 4.3.0, Selenium WebDriver 4.55.0 and Thruster 0.1.29. All 29 changed gem archives matched the SHA-256 checksums in the lockfile across platforms.
+- Updated [Syft](https://github.com/anchore/syft/releases/tag/v1.58.0), [cdxgen](https://github.com/cdxgen/cdxgen/releases/tag/v13.10.1), [Waybill](https://github.com/kusari-oss/waybill/releases/tag/v0.22.0), [BuildKit](https://github.com/moby/buildkit/releases/tag/v0.35.2) and the Ubuntu 24.04 CI runner image. Both scanner downloads matched published SHA-256 checksums. The BuildKit digest was available on the configured mirror.
+- WebAuthn and tpm-key_attestation require BinData 2.x, Active Storage requires Marcel 1.x and Kamal requires net-ssh 7.x. All compatible gems are current. GitHub denied access to the repository alerts API, so advisory results cover the RubySec and importmap checks.
 
 ## 2026-12-09 Dependabot Dependency Refresh
 

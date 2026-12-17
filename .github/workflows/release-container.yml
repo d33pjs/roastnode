@@ -122,7 +122,7 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           version: v0.39.1
-          driver-opts: image=mirror.gcr.io/moby/buildkit@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c # v0.35.1
+          driver-opts: image=mirror.gcr.io/moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c # v0.35.2
           buildkitd-config-inline: |
             [registry."docker.io"]
               mirrors = ["mirror.gcr.io"]
@@ -184,7 +184,7 @@ jobs:
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ steps.image.outputs.ref }}@${{ steps.build.outputs.digest }}
-          syft-version: v1.57.2
+          syft-version: v1.58.0
           format: spdx-json
           output-file: ${{ env.CONTAINER_SPDX_SBOM }}
           artifact-name: ${{ env.CONTAINER_SPDX_SBOM }}
@@ -194,7 +194,7 @@ jobs:
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ steps.image.outputs.ref }}@${{ steps.build.outputs.digest }}
-          syft-version: v1.57.2
+          syft-version: v1.58.0
           format: cyclonedx-json
           output-file: ${{ env.CONTAINER_CDX_SBOM }}
           artifact-name: ${{ env.CONTAINER_CDX_SBOM }}

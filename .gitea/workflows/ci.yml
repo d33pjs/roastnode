@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       # Keep ruby/setup-ruby and Active Storage's libvips requirement independent of runner labels.
-      image: docker.io/gitea/runner-images:ubuntu-24.04@sha256:952327990c9d5bcae2e16886d85cf54d9e59f4ef9e943908da8d8a79b76c0e80
+      image: docker.io/gitea/runner-images:ubuntu-24.04@sha256:103891f133c66b47951861b1af639d729946b2ace417eec815b3fd7cf9732d9d
     defaults:
       run:
         shell: bash
@@ -41,10 +41,10 @@ jobs:
       SOURCE_CDX_CDX_SBOM: roastnode-source-${{ github.sha }}.cdxgen.cdx.json
       SOURCE_MIKEBOM_SPDX_SBOM: roastnode-source-${{ github.sha }}.mikebom.spdx3.json
       SOURCE_MIKEBOM_CDX_SBOM: roastnode-source-${{ github.sha }}.mikebom.cdx.json
-      CDXGEN_VERSION: v13.9.0
-      CDXGEN_SHA256: 5e4960e692569f487331709aa112c9ef04428be97de267188e0f5fcf5fe5d47c
-      WAYBILL_VERSION: v0.20.0
-      WAYBILL_SHA256: 4852f1ad2b2922037766f1c4c4a9307dd4603772afcceed33f79f45312e48a68
+      CDXGEN_VERSION: v13.10.1
+      CDXGEN_SHA256: 9123ac8c4f4033e74b5217d61f39557495e13c9fcf1fd8f9644af928ca2f62e1
+      WAYBILL_VERSION: v0.22.0
+      WAYBILL_SHA256: 86124a1550df2c3c4ec4f1fb6584c9276b8dee14c43ad25bb796626a48341f72
       EXODOS_API_TOKEN: ${{ secrets.EXODOS_API_TOKEN }}
       EXODOS_API_URL: ${{ vars.EXODOS_API_URL }}
       EXODOS_INVENTORYROOT_SYFT_SPDX_ID: ${{ vars.EXODOS_INVENTORYROOT_SYFT_SPDX_ID }}
@@ -101,7 +101,7 @@ jobs:
       - name: Generate source Syft SPDX SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          syft-version: v1.57.2
+          syft-version: v1.58.0
           format: spdx-json
           output-file: ${{ env.SOURCE_SYFT_SPDX_SBOM }}
           artifact-name: ${{ env.SOURCE_SYFT_SPDX_SBOM }}
@@ -122,7 +122,7 @@ jobs:
       - name: Generate source Syft CycloneDX SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          syft-version: v1.57.2
+          syft-version: v1.58.0
           format: cyclonedx-json
           output-file: ${{ env.SOURCE_SYFT_CDX_SBOM }}
           artifact-name: ${{ env.SOURCE_SYFT_CDX_SBOM }}

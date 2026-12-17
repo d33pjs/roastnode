@@ -37,7 +37,7 @@ jobs:
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: .
-          syft-version: v1.57.2
+          syft-version: v1.58.0
           format: spdx-json
           output-file: ${{ env.SOURCE_SBOM }}
           artifact-name: ${{ env.SOURCE_SBOM }}
