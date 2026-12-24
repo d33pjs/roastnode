@@ -41,8 +41,8 @@ jobs:
       SOURCE_CDX_CDX_SBOM: roastnode-source-${{ github.sha }}.cdxgen.cdx.json
       SOURCE_MIKEBOM_SPDX_SBOM: roastnode-source-${{ github.sha }}.mikebom.spdx3.json
       SOURCE_MIKEBOM_CDX_SBOM: roastnode-source-${{ github.sha }}.mikebom.cdx.json
-      CDXGEN_VERSION: v13.10.1
-      CDXGEN_SHA256: 9123ac8c4f4033e74b5217d61f39557495e13c9fcf1fd8f9644af928ca2f62e1
+      CDXGEN_VERSION: v13.11.0
+      CDXGEN_SHA256: 2327090ba6b53f88d44e7ce622274870d8103522440251dbd9488236a9fc647a
       WAYBILL_VERSION: v0.22.0
       WAYBILL_SHA256: 86124a1550df2c3c4ec4f1fb6584c9276b8dee14c43ad25bb796626a48341f72
       EXODOS_API_TOKEN: ${{ secrets.EXODOS_API_TOKEN }}
@@ -72,13 +72,13 @@ jobs:
       - name: set up ruby
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
-          rubygems: "4.1.2"
+          rubygems: "4.1.4"
           bundler-cache: true
 
       - name: Set up Node for JavaScript tests
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.15.0"
+          node-version: "26.15.1"
 
       - name: Test JavaScript controllers
         run: node --test test/javascript/*.mjs

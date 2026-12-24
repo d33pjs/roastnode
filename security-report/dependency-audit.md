@@ -1,16 +1,22 @@
 # Roastnode Dependency Audit
 
-Reviewed on 2026-12-17 for the dependency refresh.
+Reviewed on 2026-12-24 for the dependency refresh.
 
 ## Result
 
 - Status: Ruby is pinned to the fixed latest stable 4.0.10. Rails and all 12 framework companion gems remain patched to 8.1.4.1. Fresh RubySec and importmap audits report zero matches.
 - Ecosystems reviewed: Ruby/RubyGems, importmap-vendored JavaScript, GitHub Actions, Gitea Actions, Docker/runtime images, and downloaded CI security tools.
 - Ruby packages: 135 unique locked specs: 28 Gemfile declarations, 27 locked direct specs, and 108 transitive specs. `tzinfo-data` is declared but not locked for the selected platforms.
-- RubySec database commit `cf27dfb54c8d4d9e765143f95fa7798a2b1e3231` contained 1,465 advisories when refreshed on 2026-12-17. No locked gems matched. Ruby2Shell affects the interpreter and is verified separately against the upstream advisory and runtime pin.
+- RubySec database commit `e65ef15100cb48e904ec8b89d86210ca56196ecc` contained 1,554 advisories on 2026-12-24. Five matched the v0.9.44 lockfile and none matched the updated lockfile. Ruby2Shell affects the interpreter and is verified separately against the upstream advisory and runtime pin.
 - Advisory policy: `config/bundler-audit.yml` has no ignored advisories.
 - Importmap reported no vulnerable or outdated packages. Brakeman 8.1.1 scanned Rails 8.1.4.1 with zero errors or warnings.
-- `bundle outdated --strict` reported `Bundle up to date!`. BinData 3.0.1, Marcel 2.1.0 and net-ssh 8.3.0 exceed the versions their parent gems accept.
+- `bundle outdated --strict` reported `Bundle up to date!`. BinData 3.0.1 and Marcel 2.1.0 exceed the versions their parent gems accept.
+
+## 2026-12-24 Dependabot Dependency Refresh
+
+- Updated 19 gems, including all six proposals from [#143](https://github.com/d33pjs/roastnode/pull/143) through [#148](https://github.com/d33pjs/roastnode/pull/148). Bundler selected net-ssh 8.3.0, JWT 3.5.0, net-imap 0.7.0, MessagePack 1.8.8, debug 1.13.3 and Kamal 2.13.0. All 31 changed gem archives matched the lockfile SHA-256 checksums. All 177 locked specs retain checksums across the same ten platforms.
+- The new versions address advisories in [Bootsnap 1.27.1](https://github.com/rails/bootsnap/security/advisories/GHSA-g89x-j74c-fw84), [Kamal 2.13.0](https://github.com/basecamp/kamal/security/advisories/GHSA-4php-9m4f-pxp7), [RubyZip 3.9.0](https://github.com/rubyzip/rubyzip/security/advisories/GHSA-fmhr-2h97-2qjq) and RDoc 8.2.0 ([preview server](https://github.com/ruby/rdoc/security/advisories/GHSA-f2h7-gh53-jh39), [Windows documentation server](https://github.com/ruby/rdoc/security/advisories/GHSA-r7hm-9qmr-qfh4)). These are package matches. GitHub restricted access to the repository alerts API.
+- Updated [RubyGems and Bundler](https://rubygems.org/gems/bundler/versions/4.1.4) to 4.1.4, [Chart.js](https://github.com/chartjs/Chart.js/releases/tag/v4.6.4) to 4.6.4, [Node.js](https://nodejs.org/dist/v26.15.1/) to 26.15.1, [cdxgen](https://github.com/cdxgen/cdxgen/releases/tag/v13.11.0) to 13.11.0 and [Cosign](https://github.com/sigstore/cosign/releases/tag/v3.1.7) to 3.1.7. Verified the Chart.js tarball against npm's SHA-512 integrity value and the tool downloads against upstream SHA-256 checksums.
 
 ## 2026-12-17 Dependabot Dependency Refresh
 
@@ -418,7 +424,7 @@ All third-party workflow actions are pinned to reviewed full commit SHAs, with t
 
 ### `bindata` 3.x
 
-`bundle outdated` without strict compatibility filtering reports `bindata` 3.0.1, but WebAuthn 3.5.2 and TPM Key Attestation 0.14.2 both require `bindata ~> 2.4`. Version 2.5.1 has no matching RubySec advisory, so this is accepted until both parents widen their constraints.
+`bundle outdated` without strict compatibility filtering reports `bindata` 3.0.1, but WebAuthn 3.5.2 and TPM Key Attestation 0.14.3 both require `bindata ~> 2.4`. Version 2.5.1 has no matching RubySec advisory, so this is accepted until both parents widen their constraints.
 
 ### JSON 3.x — resolved on 2026-10-03
 
@@ -428,14 +434,14 @@ Rails 8.1.4 fixes JSON 3 decoding. The temporary JSON constraint was removed. Th
 
 Marcel 2.1.0 is available, but Active Storage 8.1.4.1 requires `marcel ~> 1.0`. The lockfile retains the latest compatible 1.2.1, which has no matching advisory in the refreshed RubySec database.
 
-### net-ssh 8.x; Prism 2.x resolved
+### net-ssh 8.x and Prism 2.x — resolved
 
-Kamal 2.12.0 requires net-ssh `~> 7.3`, so the current refresh uses 7.3.10. Prism 2.2.0 is present in the lockfile. The constrained net-ssh version has no matching advisory in the fresh RubySec audit.
+Kamal 2.13.0 allows net-ssh 8.x. The lockfile now uses net-ssh 8.3.0 and Prism 2.3.0.
 
 ### Chart.js's bundled color helper
 
-The official Chart.js 4.6.3 browser distribution embeds `@kurkle/color` 0.6.6, as
-recorded in its upstream source map. The vendored browser file matches the
+The official Chart.js 4.6.4 browser distribution embeds `@kurkle/color` 0.6.6, as
+recorded in its bundle. The vendored browser file matches the
 SHA-512-verified npm distribution.
 
 ### Ruby and PostgreSQL defaults
@@ -448,7 +454,7 @@ Ruby 4.0.10 is now installed and verified with the full Rails/browser suites, na
 - The lockfile contains checksums for all locked gems.
 - No likely typo-squatted or dependency-confusion package names were identified.
 - All reviewed Ruby packages declare a license. Brakeman's custom public-use license is retained as an informational note; no new license conflict was introduced.
-- Chart.js 4.6.3 includes `@kurkle/color` 0.6.6, with both MIT license notices in the vendored JavaScript directory.
+- Chart.js 4.6.4 includes `@kurkle/color` 0.6.6, with both MIT license notices in the vendored JavaScript directory.
 - Elms Sans remains pinned to the selected upstream source revision.
 
 ## Historical Verification — 2026-08-20

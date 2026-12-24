@@ -260,14 +260,16 @@ class BrewDraftGrinderReminderTest < ApplicationSystemTestCase
     find("label[for='brew_bean_id_#{duplicate.id}']").click
     assert_selector "#brew_bean_id_#{duplicate.id}:checked"
     fill_in "Grind setting", with: "manual"
+    setting_labels = "[data-brew-grinder-reminder-target=rows] li > span:first-child"
     within "[data-testid=brew-grinder-reminder]" do
       assert_text "From a previous bag of this coffee"
       assert_selector "[data-brew-grinder-reminder-target=latest]", text: "9"
-      assert_selector "[data-brew-grinder-reminder-target=rows] li", count: 3
-      assert_selector "[data-brew-grinder-reminder-target=rows] li", text: "9"
+      assert_selector setting_labels, count: 3
+      assert_selector setting_labels, exact_text: "9"
     end
     select "Most used", from: "Settings"
-    assert_no_selector "[data-brew-grinder-reminder-target=rows] li", text: "9"
+    assert_no_selector setting_labels, exact_text: "9"
+    assert_selector setting_labels, count: 3
     select "Best rated", from: "Settings"
     assert_selector "[data-brew-grinder-reminder-target=rows] li", count: 1, text: /12.*4\/5.*1 rated/m
     assert_selector "[data-brew-grinder-reminder-target=latest]", text: "9"
