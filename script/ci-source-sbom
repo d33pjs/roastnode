@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+generator="${1:?Expected generator}"
+case "${SOURCE_REF:?}" in
+  refs/tags/*) version="${SOURCE_REF#refs/tags/}" ;;
+  refs/heads/main) version="sha-$(git rev-parse HEAD)" ;;
+  *) echo "Choose main or a Roastnode release tag." >&2; exit 1 ;;
+esac
+
+case "$generator" in
+  cdxgen)
+    url=https://github.com/cdxgen/cdxgen/releases/download/v13.11.0/cdxgen-linux-amd64
+    digest=2327090ba6b53f88d44e7ce622274870d8103522440251dbd9488236a9fc647a
+    ;;
+  syft)
+    url=https://github.com/anchore/syft/releases/download/v1.58.0/syft_1.58.0_linux_amd64.tar.gz
+    digest=8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
+    ;;
+  bometheus)
+    digest="${EBM_BINARY_SHA256:?}"
+    [[ "$digest" =~ ^[0-9a-f]{64}$ ]] || exit 1
+    ;;
+  *) echo "Unsupported generator." >&2; exit 1 ;;
+esac
+
+tools="$(mktemp -d)"
+trap 'rm -rf -- "$tools"' EXIT
+if [[ "$generator" == bometheus ]]; then
+  mv tmp/bometheus-linux-amd64 "$tools/download"
+else
+  curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+    --retry 2 --max-time 180 --output "$tools/download" "$url"
+fi
+printf '%s  %s\n' "$digest" "$tools/download" | sha256sum -c -
+if [[ "$generator" == syft ]]; then
+  tar -xzf "$tools/download" -C "$tools" syft
+else
+  mv "$tools/download" "$tools/$generator"
+fi
+chmod +x "$tools/$generator"
+PATH="$tools:$PATH" script/source-sbom "$generator" "$version"
+echo "SBOM_VERSION=$version" >> "${GITHUB_ENV:?}"

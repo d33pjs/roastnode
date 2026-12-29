@@ -68,6 +68,32 @@ class ReleaseVersionConfigurationTest < Minitest::Test
     end
   end
 
+  def test_gitea_release_sboms_use_dedicated_step_scoped_credentials
+    source = ROOT.join(".gitea/workflows/source-sbom.yml").read
+    workflow = YAML.safe_load(source)
+    assert_equal({ "push" => { "tags" => [ "v*.*.*" ] }, "workflow_dispatch" => nil }, workflow.fetch("on"))
+    refute_match(/\bEXODOS_API_(URL|TOKEN)\b/, source)
+
+    jobs = workflow.fetch("jobs")
+    assert_equal %w[cdxgen syft], jobs.dig("source-sbom", "strategy", "matrix", "generator")
+    %w[EBM_BINARY_URL EBM_BINARY_SHA256 ROASTNODE_EXODOS_EBM_INVENTORYROOT_ID].each do |setting|
+      assert_includes jobs.dig("bometheus", "if"), "vars.#{setting} != ''"
+    end
+
+    assert_equal 2, source.scan(/secrets\.ROASTNODE_EXODOS_API_TOKEN/).size
+    assert_equal 1, source.scan(/secrets\.ROASTNODE_PACKAGE_READ_TOKEN/).size
+    { "source-sbom" => %w[CDXGEN SYFT], "bometheus" => %w[EBM] }.each do |job, generators|
+      upload = jobs.dig(job, "steps").find { |step| step["run"]&.start_with?("script/upload-source-sbom ") }
+      assert_equal "${{ secrets.ROASTNODE_EXODOS_API_TOKEN }}", upload.dig("env", "ROASTNODE_EXODOS_API_TOKEN")
+      generators.each do |generator|
+        key = "ROASTNODE_EXODOS_#{generator}_INVENTORYROOT_ID"
+        assert_equal "${{ vars.#{key} }}", upload.dig("env", key)
+      end
+    end
+    download = jobs.dig("bometheus", "steps").find { |step| step["run"] == "script/download-bometheus" }
+    assert_equal "${{ secrets.ROASTNODE_PACKAGE_READ_TOKEN }}", download.dig("env", "ROASTNODE_PACKAGE_READ_TOKEN")
+  end
+
   def test_postgresql_image_patch_is_consistent_across_runtime_and_ci_defaults
     selected_image = "postgres:17.12"
 

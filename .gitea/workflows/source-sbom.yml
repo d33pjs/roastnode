@@ -1,0 +1,67 @@
+name: Release source SBOMs
+
+"on":
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_REF: ${{ github.ref }}
+
+jobs:
+  source-sbom:
+    name: Source SBOM · ${{ matrix.generator }}
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    strategy:
+      fail-fast: false
+      matrix:
+        generator: [cdxgen, syft]
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/gitea/runner-images:ubuntu-24.04@sha256:103891f133c66b47951861b1af639d729946b2ace417eec815b3fd7cf9732d9d
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the generator and scan the source
+        run: script/ci-source-sbom ${{ matrix.generator }}
+      - name: Upload to the generator's Exodos inventory
+        env:
+          ROASTNODE_EXODOS_API_TOKEN: ${{ secrets.ROASTNODE_EXODOS_API_TOKEN }}
+          ROASTNODE_EXODOS_CDXGEN_INVENTORYROOT_ID: ${{ vars.ROASTNODE_EXODOS_CDXGEN_INVENTORYROOT_ID }}
+          ROASTNODE_EXODOS_SYFT_INVENTORYROOT_ID: ${{ vars.ROASTNODE_EXODOS_SYFT_INVENTORYROOT_ID }}
+        run: script/upload-source-sbom ${{ matrix.generator }}
+
+  bometheus:
+    name: Source SBOM · BOMetheus
+    if: >-
+      (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) &&
+      vars.EBM_BINARY_URL != '' && vars.EBM_BINARY_SHA256 != '' &&
+      vars.ROASTNODE_EXODOS_EBM_INVENTORYROOT_ID != ''
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/gitea/runner-images:ubuntu-24.04@sha256:103891f133c66b47951861b1af639d729946b2ace417eec815b3fd7cf9732d9d
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the pinned BOMetheus package
+        env:
+          EBM_BINARY_URL: ${{ vars.EBM_BINARY_URL }}
+          ROASTNODE_PACKAGE_READ_TOKEN: ${{ secrets.ROASTNODE_PACKAGE_READ_TOKEN }}
+        run: script/download-bometheus
+      - name: Verify BOMetheus and scan the source offline
+        env:
+          EBM_BINARY_SHA256: ${{ vars.EBM_BINARY_SHA256 }}
+        run: script/ci-source-sbom bometheus
+      - name: Upload to the BOMetheus inventory
+        env:
+          ROASTNODE_EXODOS_API_TOKEN: ${{ secrets.ROASTNODE_EXODOS_API_TOKEN }}
+          ROASTNODE_EXODOS_EBM_INVENTORYROOT_ID: ${{ vars.ROASTNODE_EXODOS_EBM_INVENTORYROOT_ID }}
+        run: script/upload-source-sbom bometheus

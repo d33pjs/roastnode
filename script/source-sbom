@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+generator="${1:-cdxgen}"
+version="${2:-sha-$(git rev-parse HEAD)}"
+if [[ ! "$version" =~ ^v[0-9]{1,2}\.[0-9]{1,3}\.[0-9]{1,4}$ && "$version" != "sha-$(git rev-parse HEAD)" ]]; then
+  echo "Expected a Roastnode release tag or the current commit." >&2
+  exit 1
+fi
+
+# Exclude local configuration, uploaded media, build output and .git credentials.
+work="$(mktemp -d)"
+trap 'rm -rf -- "$work"' EXIT
+mkdir "$work/roastnode"
+git archive --format=tar HEAD | tar -xf - -C "$work/roastnode"
+output="tmp/roastnode-source-$version.$generator.cdx.json"
+(
+  cd "$work/roastnode"
+  case "$generator" in
+    cdxgen)
+      FETCH_LICENSE=false cdxgen --no-install-deps --spec-version 1.6 \
+        --project-name roastnode --project-version "$version" -o ../generated.cdx.json .
+      ;;
+    syft)
+      SYFT_CHECK_FOR_APP_UPDATE=false syft scan dir:. --base-path . --source-name roastnode --source-version "$version" \
+        --quiet --output cyclonedx-json=../generated.cdx.json
+      ;;
+    bometheus)
+      bometheus generate . --skip-config --offline --no-recursive --app-version="$version" \
+        --format cyclonedx-1.7-json --output ../generated.cdx.json
+      ;;
+    *) echo "Unsupported generator." >&2; exit 1 ;;
+  esac
+  # cdxgen embeds absolute paths inside comma-separated workflow properties too.
+  jq --arg root "$(pwd -P)/" 'walk(if type == "string" then split($root) | join("") else . end)' \
+    ../generated.cdx.json > ../source.cdx.json
+)
+jq -e --arg version "$version" --arg generator "$generator" -f script/check-source-sbom.jq "$work/source.cdx.json" >/dev/null
+mkdir -p tmp
+mv "$work/source.cdx.json" "$output"
+echo "Generated $output with $(jq '.components | length' "$output") components."

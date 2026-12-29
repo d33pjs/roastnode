@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+set +x
+
+token="${ROASTNODE_PACKAGE_READ_TOKEN:-}"
+unset ROASTNODE_PACKAGE_READ_TOKEN
+url="${EBM_BINARY_URL:?}"
+[[ "$url" == https://* ]] || { echo "BOMetheus requires HTTPS." >&2; exit 1; }
+
+# The Actions server and repository determine the credential's destination.
+# Never let a configurable download URL send it elsewhere, even via a redirect.
+if [[ -n "$token" ]]; then
+  base="${GITHUB_SERVER_URL%/}/api/packages/${GITHUB_REPOSITORY%%/*}/generic/bometheus/"
+  package='^[0-9]+\.[0-9]+\.[0-9]+[a-zA-Z0-9.+-]*-[0-9a-f]{40}/bometheus-linux-amd64$'
+  if [[ "$token" == *[[:space:]]* || "$url" != "$base"* || ! "${url#"$base"}" =~ $package ]]; then
+    echo "Expected a read token and a commit-pinned BOMetheus package under this Gitea owner." >&2
+    exit 1
+  fi
+fi
+
+mkdir -p tmp
+file="$(mktemp tmp/bometheus.XXXXXXXX)"
+trap 'rm -f -- "$file"' EXIT
+options=(--disable --silent --show-error --proto '=https' --retry 2 --max-time 180
+  --output "$file" --write-out '%{http_code}')
+if [[ -n "$token" ]]; then
+  status="$(printf 'Authorization: token %s\n' "$token" | curl "${options[@]}" --header @- "$url")"
+else
+  status="$(curl "${options[@]}" --location --proto-redir '=https' "$url")"
+fi
+if [[ "$status" != 200 ]]; then
+  echo "BOMetheus download failed (HTTP $status). Check the package URL and read permission." >&2
+  exit 1
+fi
+mv "$file" tmp/bometheus-linux-amd64

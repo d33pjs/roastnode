@@ -5,6 +5,7 @@ Roastnode is developed on the private Gitea origin and mirrored to GitHub. GitHu
 ## Workflow Split
 
 - Gitea runs `.gitea/workflows/ci.yml` for normal Rails checks and comparative source SBOM uploads.
+- Gitea runs [Release source SBOMs](../.gitea/workflows/source-sbom.yml) independently on release tags for the private Exodos production inventories.
 - GitHub runs `.github/workflows/source-sbom.yml` and `.github/workflows/release-container.yml` for release supply-chain artifacts only.
 - GitHub does not run duplicate Rails CI. The source SBOM and release workflows are separate from CI because they need GitHub Releases, GHCR, OIDC, Sigstore, and GitHub artifact attestations.
 - GitHub workflows include a `github.server_url == 'https://github.com'` guard so a Gitea runner that notices `.github/workflows` does not try to publish images or upload SBOMs.
@@ -36,7 +37,9 @@ If GitHub is still private, artifact attestations may require a GitHub plan that
 
 ## Required Gitea Settings
 
-Configure these in the private Gitea repository when CI should upload source SBOMs to exodos.io:
+### CI and staging
+
+The existing CI workflow uses the following Gitea settings for comparative uploads. Keep `EXODOS_API_URL` pointed at staging for this workflow.
 
 - Secret `EXODOS_API_TOKEN`: exodos.io API token.
 - Optional variable `EXODOS_API_URL`: defaults to `https://api.exodos.io`.
@@ -53,9 +56,27 @@ before executing either downloaded binary. All external GitHub and Gitea Actions
 are pinned to immutable commit SHAs, with readable release-version comments kept
 beside the pins for review and Dependabot updates.
 
-## Source SBOMs
+### Production release source SBOMs
 
-Every push to GitHub `main` runs the source SBOM workflow:
+On a `vX.Y.Z` tag, Gitea generates a CycloneDX report per tool from a clean Git archive of the tagged commit. Each inventory version matches the tag. A manual **Release source SBOMs** run on `main` uses `sha-<full commit>`. Ordinary branch pushes and pull requests do not trigger this workflow.
+
+Set the repository secret `ROASTNODE_EXODOS_API_TOKEN` to a token with upload access to the three production inventories. Configure a separate repository variable for each inventory root UUID.
+
+| Generator | Gitea variable |
+| --- | --- |
+| cdxgen | `ROASTNODE_EXODOS_CDXGEN_INVENTORYROOT_ID` |
+| Syft | `ROASTNODE_EXODOS_SYFT_INVENTORYROOT_ID` |
+| BOMetheus | `ROASTNODE_EXODOS_EBM_INVENTORYROOT_ID` |
+
+The optional BOMetheus job needs its inventory root and the shared Gitea owner variables `EBM_BINARY_URL` and `EBM_BINARY_SHA256`. For private packages, set the repository secret `ROASTNODE_PACKAGE_READ_TOKEN` with `read:package` access. Only the download step receives it. Authenticated downloads require a commit-pinned Linux amd64 package under the same Gitea server and owner. Each job verifies the generator's SHA-256 before execution.
+
+Only the upload steps receive the production API token. They always send to `https://api.exodos.io/api/v1/boms/inventory/bom/upload`, ignoring the staging URL and credentials. Each report must match the application, version and generator and contain the Rails gem. With both token and root absent, the job skips upload. Partial upload settings or a non-2xx response fail that job independently of the other generators and GitHub release.
+
+Run `bash test/cli/source_sbom.sh` and `bash test/cli/bometheus_download.sh` for offline checks. To generate a report locally, run `script/source-sbom syft` with Syft and jq installed, or substitute `cdxgen` or `bometheus`. Local generation writes to `tmp/` without uploading.
+
+## GitHub Source SBOMs
+
+The manually dispatched GitHub source SBOM workflow runs these steps:
 
 1. Build a source archive from the mirrored commit.
 2. Generate `roastnode-source-<sha>.spdx.json`.
