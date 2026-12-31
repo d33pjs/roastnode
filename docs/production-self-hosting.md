@@ -5,7 +5,7 @@ Roastnode v1 is a private household app. Production installs should optimize for
 ## Assumptions
 
 - Run the Rails app from the production `Dockerfile` or an equivalent Ruby 4.0.10 host.
-- Run PostgreSQL 17 or another PostgreSQL version supported by Rails 8.1.
+- Use the release PostgreSQL 19 image for the bundled production stack. Development and CI continue to use PostgreSQL 17.12.
 - Deploy the first release with Docker Compose, normally rendered and invoked by Ansible.
 - Terminate public TLS at a reverse proxy such as Nginx Proxy Manager, Traefik, Caddy, or another host-managed proxy.
 - Keep Active Storage on a durable mounted volume unless you explicitly configure object storage in `config/storage.yml`.
@@ -73,7 +73,7 @@ Ansible should render the env file on the host and keep it out of git. A typical
 /opt/roastnode/certs/
 ```
 
-Copy `deploy/compose.production.yml` to `compose.yml`, render `deploy/production.env.example` to `.env`, and set `ROASTNODE_IMAGE` to the immutable release digest from the GitHub Release asset. The Compose file uses separate durable volumes for PostgreSQL and `/rails/storage`.
+Copy `deploy/compose.production.yml` to `compose.yml` and the matching `deploy/postgres/` directory to `postgres/` beside it. Render `deploy/production.env.example` to `.env`. From the GitHub Release digest file, set `ROASTNODE_IMAGE` to `image` and `POSTGRES_IMAGE` to `postgres_image`. The two indexes share a registry repository and have different digests.
 
 Keep the app bound to localhost or a private Docker network unless the reverse proxy is the intended public entry point.
 
@@ -85,19 +85,16 @@ The image has no shell, curl or PostgreSQL client. Run `docker compose exec web 
 
 ### PostgreSQL image and volume
 
-Keep the current database image, volume and mount target when upgrading Rails. The Compose default remains PostgreSQL 17.12. These combinations passed initialization, persistence across container replacement and an application backup and restore drill with disposable data.
+The production database runs PostgreSQL 19.0 on Wolfi glibc as UID and GID 70, with a read-only root, no Linux capabilities, no shell and no published port. Its only persistent writable mount is `postgres_wolfi19` at `/var/lib/postgresql/data`. Use the one-time initialization command below **only for a new cluster**. The server refuses to start without an initialized data directory. Keep the existing application storage volume mounted across upgrades.
 
-| Tested image | `POSTGRES_VOLUME_TARGET` |
-| --- | --- |
-| `postgres:17.12` | `/var/lib/postgresql/data` |
-| `postgres:19.0-trixie` | `/var/lib/postgresql` |
-| `cgr.dev/chainguard/postgres` 19.0 | `/var/lib/postgresql/data` |
+The offline initializer creates the primary, cache, queue and cable databases. Rails owns these databases with a non-superuser login. Administrative access uses local peer authentication as the container's `postgres` user. For example, run `docker compose exec postgres psql -X -d roastnode_production`. TCP connections require SCRAM. The database server receives no password environment variable. Changing the application password later requires a matching role password change.
 
-The [official image](https://github.com/docker-library/docs/tree/master/postgres#pgdata) and [Chainguard image](https://images.chainguard.dev/directory/image/postgres/overview) use different layouts. The tested Chainguard multi-platform reference is `cgr.dev/chainguard/postgres@sha256:86615c30b9fe789f46430f5472014e0efd210690d76088fc9fbf60725244b423`. Pin an evaluated digest and check its data directory before using it.
+#### Moving an existing installation
 
-Plan a database image change separately. Do not mount an existing PostgreSQL 17 cluster into a 19 server or point a new image at a live volume. Take database backups of all Rails databases and a matching copy of storage. Rehearse a logical dump and restore into a fresh volume, verify the expected data, media and worker, then plan the cutover with writes stopped and the original volumes retained for rollback. The application restore drill below resets passwords and is separate from a database migration.
-
-On ARM64, disposable migrations from each official image to Chainguard 19.0 passed with `pg_dump -Fc` and `pg_restore --exit-on-error --no-owner` into fresh databases owned by the application role. Include the primary database and `roastnode_production_cache`, `roastnode_production_queue` and `roastnode_production_cable`. Verify the restored records before and after `bin/rails db:prepare`. The rehearsal used synthetic data and a single application role. Check any additional roles, grants, extensions and collations on your installation.
+1. Preserve the old Compose files, credentials, matching app image and original data volume. Validate a full archive and take a separate copy of the media. Check extensions, collations, roles and grants. This build supports libc `en_US.utf8`, UTF-8 and PL/pgSQL. It excludes ICU, LLVM JIT and optional extension packages. Use an external compatible database if your schema needs them.
+2. Rehearse on separate storage. For the final copy, stop all application writers and block new traffic. Keep the old database available for dumps. Take a private `pg_dump -Fc` of each of the four databases with the source server's tools. Never point the new container at the old data directory, even on the same major version. A logical restore rebuilds indexes with Wolfi's glibc collation rules.
+3. Provision a fresh volume using the new Compose bundle. Start only PostgreSQL. Restore each dump as the application role. For the default primary database, use `docker compose exec -T postgres pg_restore --exit-on-error --no-owner --no-acl --role=roastnode -d roastnode_production < primary.dump`. Repeat for `roastnode_production_cache`, `roastnode_production_queue` and `roastnode_production_cable`. Review any custom grants separately.
+4. Compare table contents, sequence positions, locale and checksums before starting Rails. Run database preparation, check the private site, queue, storage and backups, then reopen traffic. If verification fails before reopening, stop the new services and restore the old Compose files and mounts. Preserve both clusters and reconcile any writes before a later rollback.
 
 ## HTTP And TLS Modes
 
@@ -139,7 +136,7 @@ Use direct Puma HTTPS only when you specifically need encrypted proxy-to-app tra
 
 The production env example documents the supported settings. Important groups:
 
-- Image: `ROASTNODE_IMAGE`, plus optional `POSTGRES_IMAGE`.
+- Set both `ROASTNODE_IMAGE` and `POSTGRES_IMAGE` from the signed release.
 - Rails secrets: `RAILS_MASTER_KEY`, optional `SECRET_KEY_BASE`.
 - Database connections use `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_DB` and `ROASTNODE_DATABASE_PASSWORD`. Set `POSTGRES_PORT=5432` for direct connections over the Docker network. The local development host default is `5433`.
 - URLs and host authorization: `ROASTNODE_HOST`, `ROASTNODE_PROTOCOL`, optional `ROASTNODE_PORT`, `ROASTNODE_ALLOWED_HOSTS`.
@@ -158,7 +155,9 @@ Pull and boot the production image with real secrets. Prefer the immutable diges
 ```bash
 cd /opt/roastnode
 docker compose pull
-docker compose up -d postgres
+docker compose --profile provision run --rm --build --no-deps postgres-init
+docker compose up --wait postgres
+# For a migration, restore and verify all four databases here before continuing.
 docker compose run --rm web bin/rails db:prepare
 docker compose up -d web jobs
 ```

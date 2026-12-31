@@ -1,0 +1,9 @@
+# Only for initial provisioning. Build against the exact runtime image to deploy.
+ARG POSTGRES_IMAGE=roastnode:postgres-local
+FROM cgr.dev/chainguard/wolfi-base@sha256:dc17cfca41dcfd5aad6efab3e3c74708112ceef2f53f08fb09c9e5db8cb55127 AS tools
+RUN apk add --no-cache dash posix-libc-utils-bin-2.44
+FROM ${POSTGRES_IMAGE}
+COPY --from=tools /bin/dash /usr/bin/sh
+COPY --from=tools /usr/bin/locale /usr/bin/locale
+COPY init.sh /init.sh
+ENTRYPOINT ["/bin/sh", "/init.sh"]

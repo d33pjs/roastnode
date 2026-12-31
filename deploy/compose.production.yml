@@ -26,18 +26,40 @@ x-roastnode-app: &roastnode-app
     - roastnode_storage:/rails/storage
     - ${ROASTNODE_CERTS_PATH:-./certs}:/rails/certs:ro
 
+x-postgres: &postgres
+  user: "70:70"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,mode=1777
+    - /var/run/postgresql:rw,noexec,nosuid,nodev,uid=70,gid=70,mode=0700
+  volumes:
+    - postgres_wolfi19:/var/lib/postgresql/data
+
 services:
-  postgres:
-    image: ${POSTGRES_IMAGE:-postgres:17.12}
-    restart: unless-stopped
+  # Provisioning is explicit. Never initialize over a missing or mis-mounted cluster.
+  postgres-init:
+    <<: *postgres
+    profiles: [provision]
+    network_mode: none
+    build:
+      context: ./postgres
+      dockerfile: Initfile
+      args:
+        POSTGRES_IMAGE: ${POSTGRES_IMAGE:?Set POSTGRES_IMAGE to the release PostgreSQL digest}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-roastnode}
       POSTGRES_PASSWORD: ${ROASTNODE_DATABASE_PASSWORD:?Set ROASTNODE_DATABASE_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-roastnode_production}
-    volumes:
-      - postgres_data:${POSTGRES_VOLUME_TARGET:-/var/lib/postgresql/data}
+
+  postgres:
+    <<: *postgres
+    image: ${POSTGRES_IMAGE:?Set POSTGRES_IMAGE to the release PostgreSQL digest}
+    restart: unless-stopped
+    stop_grace_period: 90s
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${POSTGRES_USER:-roastnode}", "-d", "${POSTGRES_DB:-roastnode_production}"]
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -53,5 +75,5 @@ services:
     command: bin/jobs
 
 volumes:
-  postgres_data:
+  postgres_wolfi19:
   roastnode_storage:

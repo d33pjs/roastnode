@@ -6,6 +6,8 @@ This is the compact public status ledger for humans and AI agents. It distills t
 
 ## Built Now
 
+- A dedicated PostgreSQL 19 image runs alongside Rails on Wolfi. Fresh installs use an offline initializer. Existing installations require the [database migration procedure](production-self-hosting.md#moving-an-existing-installation) before switching storage.
+
 - The production Rails image uses Wolfi with glibc on AMD64 and ARM64. Release checks cover the web server, worker, media variants, PostgreSQL persistence, archive restore and container SBOMs. See [production self-hosting](production-self-hosting.md) for the read-only filesystem, port and database volume settings.
 - Homepage can display household brew and bag counts from a read-only JSON endpoint using a revocable bearer token and an explicit reporting timezone. See [Homepage Integration](homepage-integration.md).
 

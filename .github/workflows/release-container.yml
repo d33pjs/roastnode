@@ -29,7 +29,61 @@ env:
   RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
 
 jobs:
+  database:
+    if: ${{ github.server_url == 'https://github.com' }}
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      amd64: ${{ steps.manifest.outputs.amd64 }}
+      arm64: ${{ steps.manifest.outputs.arm64 }}
+    steps:
+      - name: Validate release tag and choose the registry repository
+        id: image
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || exit 1
+          echo "ref=${REGISTRY}/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          version: v0.39.1
+          driver-opts: image=mirror.gcr.io/moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build native PostgreSQL runtime
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: deploy/postgres
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=${{ steps.image.outputs.ref }},push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.title=Roastnode PostgreSQL
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.checkout.outputs.commit }}
+          provenance: mode=max
+          sbom: true
+      - name: Export architecture-specific digest
+        id: manifest
+        run: echo "${{ matrix.arch }}=${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+
   publish:
+    needs: database
     name: Build, sign, and publish GHCR image
     if: ${{ github.server_url == 'https://github.com' }}
     runs-on: ubuntu-latest
@@ -37,6 +91,8 @@ jobs:
     env:
       CONTAINER_SPDX_SBOM: roastnode-container-${{ inputs.release_tag || github.ref_name }}.spdx.json
       CONTAINER_CDX_SBOM: roastnode-container-${{ inputs.release_tag || github.ref_name }}.cdx.json
+      PG_SPDX_SBOM: roastnode-postgres-${{ inputs.release_tag || github.ref_name }}.spdx.json
+      PG_CDX_SBOM: roastnode-postgres-${{ inputs.release_tag || github.ref_name }}.cdx.json
       EXODOS_API_TOKEN: ${{ secrets.EXODOS_API_TOKEN }}
       EXODOS_API_URL: ${{ vars.EXODOS_API_URL }}
       EXODOS_INVENTORYROOT_SPDX_ID: ${{ vars.EXODOS_INVENTORYROOT_SPDX_ID }}
@@ -168,19 +224,39 @@ jobs:
           provenance: mode=max
           sbom: true
 
+      - name: Assemble PostgreSQL index with both native manifests
+        id: pg
+        env:
+          IMAGE_REF: ${{ steps.image.outputs.ref }}
+          AMD: ${{ needs.database.outputs.amd64 }}
+          ARM: ${{ needs.database.outputs.arm64 }}
+        run: |
+          set -euo pipefail
+          docker buildx imagetools create --metadata-file pg-index.json -t "$IMAGE_REF:postgres-$RELEASE_TAG" \
+            "$IMAGE_REF@$AMD" "$IMAGE_REF@$ARM"
+          digest=$(jq -er '."containerimage.digest" // ."containerimage.descriptor".digest' pg-index.json)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
       - name: Test both release containers before signing
         env:
           IMAGE_REF: ${{ steps.image.outputs.ref }}
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+          PG_DIGEST: ${{ steps.pg.outputs.digest }}
         run: |
           set -euo pipefail
           index=$(docker buildx imagetools inspect --raw "$IMAGE_REF@$IMAGE_DIGEST")
+          pg_index=$(docker buildx imagetools inspect --raw "$IMAGE_REF@$PG_DIGEST")
           for arch in amd64 arm64; do
             digest=$(jq -er --arg arch "$arch" '
               .manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch) | .digest
             ' <<< "$index")
+            db=$(jq -er --arg arch "$arch" '
+              .manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch) | .digest
+            ' <<< "$pg_index")
             docker pull --platform "linux/$arch" "$IMAGE_REF@$digest"
-            bash test/cli/container.sh "$IMAGE_REF@$digest"
+            docker pull --platform "linux/$arch" "$IMAGE_REF@$db"
+            bash test/cli/container.sh "$IMAGE_REF@$digest" "$IMAGE_REF@$db"
           done
 
       - name: Generate container SPDX SBOM Syft
@@ -203,12 +279,34 @@ jobs:
           artifact-name: ${{ env.CONTAINER_CDX_SBOM }}
           upload-artifact: false
 
+      - name: Generate PostgreSQL SPDX SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ steps.image.outputs.ref }}@${{ steps.pg.outputs.digest }}
+          syft-version: v1.58.0
+          format: spdx-json
+          output-file: ${{ env.PG_SPDX_SBOM }}
+          upload-artifact: false
+
+      - name: Generate PostgreSQL CycloneDX SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ steps.image.outputs.ref }}@${{ steps.pg.outputs.digest }}
+          syft-version: v1.58.0
+          format: cyclonedx-json
+          output-file: ${{ env.PG_CDX_SBOM }}
+          upload-artifact: false
+
       - name: Check Wolfi and native libraries in both container SBOMs
         run: |
           set -euo pipefail
           psych=$(awk '/^    psych \(/ {gsub(/[()]/, "", $2); print $2}' Gemfile.lock)
           for report in "$CONTAINER_CDX_SBOM" "$CONTAINER_SPDX_SBOM"; do
             jq -e --arg psych "$psych" -f script/check-container-sbom.jq "$report"
+          done
+          for report in "$PG_CDX_SBOM" "$PG_SPDX_SBOM"; do
+            jq -e '(.components // .packages) | any(.[]; .name == "wolfi-baselayout") and
+              any(.[]; .name == "postgresql" and (.version // .versionInfo) == "19.0")' "$report"
           done
 
       - name: Install cosign
@@ -221,7 +319,10 @@ jobs:
           COSIGN_YES: "true"
           IMAGE_REF: ${{ steps.image.outputs.ref }}
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign sign "${IMAGE_REF}@${IMAGE_DIGEST}"
+          PG_DIGEST: ${{ steps.pg.outputs.digest }}
+        run: |
+          cosign sign "${IMAGE_REF}@${IMAGE_DIGEST}"
+          cosign sign "${IMAGE_REF}@${PG_DIGEST}"
 
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -240,12 +341,30 @@ jobs:
           sbom-path: ${{ env.CONTAINER_CDX_SBOM }}
           push-to-registry: true
 
+      - name: Attest PostgreSQL provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ github.event.repository.visibility == 'public' }}
+        with:
+          subject-name: ${{ steps.image.outputs.ref }}
+          subject-digest: ${{ steps.pg.outputs.digest }}
+          push-to-registry: true
+
+      - name: Attest PostgreSQL SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ github.event.repository.visibility == 'public' }}
+        with:
+          subject-name: ${{ steps.image.outputs.ref }}
+          subject-digest: ${{ steps.pg.outputs.digest }}
+          sbom-path: ${{ env.PG_CDX_SBOM }}
+          push-to-registry: true
+
       - name: Explain skipped attestations
         if: ${{ github.event.repository.visibility != 'public' }}
         run: echo "Skipping GitHub artifact attestations until the repository is public."
 
       - name: Write image digest asset
         env:
+          PG_DIGEST: ${{ steps.pg.outputs.digest }}
           IMAGE_REF: ${{ steps.image.outputs.ref }}
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
@@ -256,6 +375,7 @@ jobs:
           {
             echo "image=${IMAGE_REF}@${IMAGE_DIGEST}"
             echo "digest=${IMAGE_DIGEST}"
+            echo "postgres_image=${IMAGE_REF}@${PG_DIGEST}"
             echo "release_tag=${RELEASE_TAG}"
             echo "source_sha=${SOURCE_SHA}"
             echo
@@ -297,7 +417,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          assets=("$CONTAINER_SPDX_SBOM" "$CONTAINER_CDX_SBOM" "$IMAGE_DIGEST_FILE")
+          assets=("$CONTAINER_SPDX_SBOM" "$CONTAINER_CDX_SBOM" "$PG_SPDX_SBOM" "$PG_CDX_SBOM" "$IMAGE_DIGEST_FILE")
 
           if [[ "${{ steps.release.outputs.exists }}" == "true" ]]; then
             gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
@@ -381,3 +501,23 @@ jobs:
       - name: Explain skipped exodos.io upload
         if: ${{ env.EXODOS_API_TOKEN == '' || env.EXODOS_INVENTORYROOT_SPDX_ID == '' }}
         run: echo "Skipping exodos.io upload because EXODOS_API_TOKEN or EXODOS_INVENTORYROOT_SPDX_ID is not configured."
+
+      - name: Upload PostgreSQL SBOMs to configured database inventories
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          PG_CDX_ROOT: ${{ vars.EXODOS_POSTGRES_INVENTORYROOT_CDX_ID }}
+          PG_SPDX_ROOT: ${{ vars.EXODOS_POSTGRES_INVENTORYROOT_SPDX_ID }}
+        run: |
+          set -euo pipefail
+          for format in CDX SPDX; do
+            root="PG_${format}_ROOT"
+            report="PG_${format}_SBOM"
+            if [[ -z "$EXODOS_API_TOKEN" || -z "${!root}" ]]; then
+              echo "PostgreSQL $format upload disabled. The release includes the SBOM."
+              continue
+            fi
+            params=$(jq -nc --arg id "${!root}" --arg tag "$RELEASE_TAG" --arg sha "$SOURCE_SHA" \
+              '{inventoryroot_id:$id,inventoryversion:$tag,tags:["roastnode","postgres",$tag,("sha-"+$sha),{name:"latest-postgres",unique:true}]}')
+            curl -fsS -o /dev/null -X POST "${EXODOS_API_URL:-https://api.exodos.io}/api/v1/boms/inventory/bom/upload" \
+              -H "X-API-Key: ${EXODOS_API_TOKEN}" -F "params=$params" -F "file=@${!report};type=application/json"
+          done

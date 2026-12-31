@@ -19,6 +19,7 @@ Configure these in the mirrored GitHub repository:
 - Variable `EXODOS_INVENTORYROOT_ID`: exodos.io inventory root UUID for source SBOM uploads.
 - Variable `EXODOS_INVENTORYROOT_SPDX_ID`: exodos.io inventory root UUID for SPDX uploads.
 - Variable `EXODOS_INVENTORYROOT_CDX_ID`: exodos.io inventory root UUID for CycloneDX uploads.
+- Optional `EXODOS_POSTGRES_INVENTORYROOT_CDX_ID` and `EXODOS_POSTGRES_INVENTORYROOT_SPDX_ID` select dedicated database inventories. Unset variables skip the corresponding database upload while preserving the release assets and application uploads.
 - Optional variable `EXODOS_API_URL`: defaults to `https://api.exodos.io`.
 
 Optional private deploy webhook:
@@ -110,7 +111,7 @@ If exodos.io settings are missing, the workflow keeps the SBOM artifact but skip
 5. Confirm the GitHub `Release Container` workflow starts automatically from the mirrored tag.
 6. The automatic tag run publishes the GitHub Release after attaching generated assets. This is required when GitHub release immutability is enabled, because published immutable releases cannot accept new or replacement assets.
 7. The GitHub `Release Container` workflow will:
-   - Build `linux/amd64` and `linux/arm64` images.
+   - Build the database on native AMD64 and ARM64 runners, then assemble its multi-platform index and build the Rails images for both CPUs.
    - Bake the release tag into the image as the default `ROASTNODE_VERSION`.
    - Push the image to GHCR.
    - Apply `vX.Y.Z`, `X.Y.Z`, `X.Y`, `latest` for stable releases, and `sha-<short-commit>` tags.
@@ -131,16 +132,21 @@ When updating Ruby, verify Wolfi still publishes the selected patch for both arc
 
 BuildKit produces per-platform SBOM attestations. The two existing Syft release files and their Exodos upload targets keep the same names and scope. The release workflow checks both formats with `script/check-container-sbom.jq`. When interpreting scans, [Trivy's Wolfi coverage](https://trivy.dev/docs/v0.74/guide/coverage/os/wolfi/) excludes unfixed OS vulnerabilities that [its Debian coverage](https://trivy.dev/docs/v0.74/guide/coverage/os/debian/) includes.
 
+PostgreSQL is compiled from a checksum-pinned upstream tarball. For each [PostgreSQL security release](https://www.postgresql.org/support/security/), review the checksum, version, package note and SBOM gate in `deploy/postgres/Dockerfile` and the release workflow together. Validate the server version and both architectures. Treat upstream advisories as authoritative for this source build. Trivy does not provide complete coverage for custom binaries.
+
+The database index is tagged `postgres-vX.Y.Z` in the same repository. Verify both digests in the release file with Cosign and GitHub attestations. The release includes separate PostgreSQL SPDX and CycloneDX reports. Keep the application Exodos inventories separate from database inventories. The one-time initializer builds locally from the exact selected database image and adds a shell and locale utility for `initdb`. It never runs in the long-lived service.
+
 To exercise both platforms locally, use Docker with BuildKit, Compose v2 with `!reset` support and emulation for the other CPU.
 
 ```bash
 for arch in amd64 arm64; do
   docker buildx build --platform "linux/$arch" --pull --no-cache-filter base --load -t "roastnode:check-$arch" .
-  bash test/cli/container.sh "roastnode:check-$arch"
+  docker buildx build --platform "linux/$arch" --load -t "roastnode:db-$arch" deploy/postgres
+  bash test/cli/container.sh "roastnode:check-$arch" "roastnode:db-$arch"
 done
 ```
 
-The test uses an isolated Compose project with temporary credentials, an internal network and no published ports. It checks HTTP, CSS, image transformations, a queued backup, database persistence across container replacement and restore into empty volumes. To test a different database, pass the image and volume target as additional arguments, for example `bash test/cli/container.sh roastnode:check-arm64 postgres:19.0-trixie /var/lib/postgresql`. See [production self-hosting](production-self-hosting.md#postgresql-image-and-volume) for volume compatibility.
+The test uses an isolated Compose project with temporary credentials, an internal network and no published ports. It checks HTTP, CSS, image transformations, a queued backup, database persistence across container replacement and restore into empty volumes. See [production self-hosting](production-self-hosting.md#postgresql-image-and-volume) for volume compatibility.
 
 The GitHub release runner configures Google's public Docker Hub cache (`mirror.gcr.io`) before QEMU/Buildx setup, preserving any existing Docker daemon settings. QEMU and the BuildKit bootstrap image use explicit, digest-pinned cache references because the runner's default pull still fell back to rate-limited Docker Hub despite the daemon mirror setting. These two startup images must remain available at their pinned cache digests; refresh the pins from verified pulls if Google evicts them. BuildKit uses the cache for Dockerfile frontend/base-image pulls, with canonical Docker Hub as the fallback for cache misses. Cache hits avoid shared GitHub-runner anonymous pull quotas without adding registry credentials; cache misses can still encounter Docker Hub's quota. See [Google's cache documentation](https://docs.cloud.google.com/artifact-registry/docs/pull-cached-dockerhub-images).
 

@@ -115,18 +115,46 @@ class ReleaseVersionConfigurationTest < Minitest::Test
     assert_equal "${{ secrets.ROASTNODE_PACKAGE_READ_TOKEN }}", download.dig("env", "ROASTNODE_PACKAGE_READ_TOKEN")
   end
 
-  def test_postgresql_image_patch_is_consistent_across_runtime_and_ci_defaults
+  def test_development_and_ci_keep_the_existing_postgresql_major
     selected_image = "postgres:17.12"
 
     development_compose = YAML.load_file(ROOT.join("compose.yaml"), aliases: true)
-    production_compose = YAML.load_file(ROOT.join("deploy/compose.production.yml"), aliases: true)
     gitea_ci = YAML.load_file(ROOT.join(".gitea/workflows/ci.yml"), aliases: true)
-    production_env = ROOT.join("deploy/production.env.example").read
 
     assert_equal selected_image, development_compose.fetch("services").fetch("postgres").fetch("image")
-    assert_equal "${POSTGRES_IMAGE:-#{selected_image}}", production_compose.fetch("services").fetch("postgres").fetch("image")
-    assert_equal selected_image, production_env[/^POSTGRES_IMAGE=(.+)$/, 1]
     assert_equal selected_image, gitea_ci.fetch("jobs").fetch("ci").fetch("services").fetch("postgres").fetch("image")
+  end
+
+  def test_production_database_is_separate_from_initialization_and_legacy_storage
+    services = YAML.load_file(ROOT.join("deploy/compose.production.yml"), aliases: true).fetch("services")
+    db = services.fetch("postgres")
+    init = services.fetch("postgres-init")
+    assert_match(/POSTGRES_IMAGE:\?/, db.fetch("image"))
+    assert_equal db.fetch("image"), init.dig("build", "args", "POSTGRES_IMAGE")
+    assert_equal %w[provision], init.fetch("profiles")
+    assert_equal "none", init.fetch("network_mode")
+    assert_equal [ "postgres_wolfi19:/var/lib/postgresql/data" ], db.fetch("volumes")
+    assert_equal db.fetch("volumes"), init.fetch("volumes")
+    assert_equal "70:70", db.fetch("user")
+    assert db.fetch("read_only")
+    assert_equal [ "ALL" ], db.fetch("cap_drop")
+    assert_includes db.fetch("security_opt"), "no-new-privileges:true"
+    refute db.key?("environment")
+    refute db.key?("ports")
+    assert_equal "CMD", db.dig("healthcheck", "test", 0)
+  end
+
+  def test_release_includes_both_database_architectures_and_signed_database_sboms
+    jobs = YAML.load_file(ROOT.join(".github/workflows/release-container.yml")).fetch("jobs")
+    assert_equal %w[amd64 arm64], jobs.dig("database", "strategy", "matrix", "include").map { it.fetch("arch") }
+    assert_equal "database", jobs.dig("publish", "needs")
+    steps = jobs.dig("publish", "steps").to_h { [ it["name"], it ] }
+    assert_includes steps.dig("Sign image digest", "run"), "PG_DIGEST"
+    assert_includes steps.dig("Write image digest asset", "run"), "postgres_image="
+    assert_includes steps.dig("Test both release containers before signing", "run"), "PG_DIGEST"
+    %w[PG_CDX_SBOM PG_SPDX_SBOM].each do |report|
+      assert_includes steps.dig("Attach SBOM and digest to GitHub Release", "run"), report
+    end
   end
 
   def test_dependency_audit_package_counts_match_the_lockfile

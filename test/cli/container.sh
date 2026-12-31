@@ -3,13 +3,14 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/../.."
-image=${1:?Usage: test/cli/container.sh IMAGE [POSTGRES_IMAGE [VOLUME_TARGET]]}
+image=${1:?Usage: test/cli/container.sh IMAGE POSTGRES_IMAGE [INIT_IMAGE]}
 platform=$(docker image inspect "$image" --format '{{.Os}}/{{.Architecture}}')
 project=roastnode-check-$(openssl rand -hex 8)
 scratch=$(mktemp -d)
 mkdir "$scratch/certs"
 export ROASTNODE_IMAGE="$image" ROASTNODE_ENV_FILE="$scratch/env" ROASTNODE_CERTS_PATH="$scratch/certs"
-export POSTGRES_IMAGE=${2:-postgres:17.12} POSTGRES_VOLUME_TARGET=${3:-/var/lib/postgresql/data}
+export POSTGRES_IMAGE=${2:?Missing database image}
+init_image=${3:-"$project-init"}
 export POSTGRES_USER=roastnode POSTGRES_DB=roastnode_production POSTGRES_HOST=postgres POSTGRES_PORT=5432
 export ROASTNODE_CONTAINER_PORT=8080 ROASTNODE_WEB_COMMAND="./bin/thrust ./bin/rails server"
 ROASTNODE_DATABASE_PASSWORD=$(openssl rand -hex 32)
@@ -25,6 +26,9 @@ networks:
   default:
     internal: true
 services:
+  postgres-init:
+    image: $init_image
+    platform: $platform
   postgres:
     platform: $platform
   web:
@@ -38,12 +42,20 @@ stack() {
   docker compose -p "$project" --env-file "$scratch/env" -f deploy/compose.production.yml -f "$scratch/isolated.yml" "$@"
 }
 cleanup() {
-  stack down -v --timeout 5
+  stack --profile provision down -v --timeout 10
+  if [[ "$init_image" == "$project-init" ]]; then docker image rm "$init_image" >/dev/null || true; fi
   rm -rf "$scratch"
 }
 trap cleanup EXIT
 
-stack up --wait --wait-timeout 120 postgres
+fresh_cluster() {
+  stack --profile provision run --rm --no-deps -T postgres-init
+  stack up --wait --wait-timeout 120 postgres
+  stack exec -T postgres psql -X -At -v ON_ERROR_STOP=1 -d postgres -c \
+    "SELECT current_setting('data_checksums') = 'on' AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls) FROM pg_roles WHERE rolname='roastnode'" | grep -qx t
+}
+if [[ -z "${3:-}" ]]; then stack --profile provision build postgres-init; fi
+fresh_cluster
 stack run --rm -T web bin/rails db:prepare
 stack up -d web jobs
 stack exec -T web ruby -rnet/http -e '
@@ -65,7 +77,7 @@ stack stop web jobs
 stack up --force-recreate --wait --wait-timeout 120 postgres
 stack run --rm -T web bin/rails runner 'abort unless User.count == 1 && User.first.avatar.download.present?'
 stack down -v
-stack up --wait --wait-timeout 120 postgres
+fresh_cluster
 stack run --rm -T web bin/rails db:prepare
 stack run --rm -T web bin/rails runner '
   InstanceBackupRestorer.new(STDIN.binmode).call
