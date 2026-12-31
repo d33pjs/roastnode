@@ -4,6 +4,12 @@
 # commands must never implicitly migrate the database.
 if ARGV.last(2) == [ "./bin/rails", "server" ] || ARGV.last(2) == [ "bin/rails", "server" ]
   system("/rails/bin/rails", "db:prepare", exception: true)
+  # The Rails server launcher overrides Puma's ssl_bind with a plain TCP port.
+  # Use Puma's own launcher for the documented direct HTTPS command.
+  require_relative "../lib/roastnode/runtime_settings"
+  if ARGV.length == 2 && Roastnode::RuntimeSettings.new.puma_ssl?
+    exec("/usr/bin/bundle", "exec", "puma", "-C", "config/puma.rb")
+  end
 end
 
 command = ARGV.shift

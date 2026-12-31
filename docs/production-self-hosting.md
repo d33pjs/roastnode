@@ -113,7 +113,7 @@ THRUSTER_TLS_DOMAIN=coffee.example.com
 THRUSTER_STORAGE_PATH=/rails/storage/thruster
 ```
 
-For encrypted reverse-proxy-to-app traffic with self-signed or private-CA certificates, bypass Thruster and run Puma HTTPS directly:
+For encrypted reverse-proxy-to-app traffic with self-signed or private-CA certificates, use the direct server command below with both certificate paths. After database preparation the entrypoint starts Puma with `config/puma.rb` so the Rails server launcher cannot override the TLS listener.
 
 ```env
 ROASTNODE_CERTS_PATH=/opt/roastnode/certs

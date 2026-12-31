@@ -42,6 +42,7 @@ stack() {
   docker compose -p "$project" --env-file "$scratch/env" -f deploy/compose.production.yml -f "$scratch/isolated.yml" "$@"
 }
 cleanup() {
+  docker rm -f "$project-tls" >/dev/null 2>&1 || true
   stack --profile provision down -v --timeout 10
   if [[ "$init_image" == "$project-init" ]]; then docker image rm "$init_image" >/dev/null || true; fi
   rm -rf "$scratch"
@@ -83,4 +84,28 @@ stack run --rm -T web bin/rails runner '
   InstanceBackupRestorer.new(STDIN.binmode).call
   abort unless User.count == 1 && User.first.avatar.download.present?
 ' < "$scratch/check.zip"
+# Check the deployment that terminates TLS in Puma. Only the test container
+# needs these disposable credentials. The parent directory stays private.
+openssl req -x509 -nodes -days 1 -newkey rsa:2048 -subj '/CN=localhost' \
+  -addext "subjectAltName=DNS:localhost" -keyout "$scratch/certs/web.key" \
+  -out "$scratch/certs/web.pem" 2>/dev/null
+chmod 755 "$scratch/certs"
+chmod 644 "$scratch/certs/web.key" "$scratch/certs/web.pem"
+stack run --name "$project-tls" --no-deps -d -e PORT=3443 \
+  -e PUMA_SSL_CERT_PATH=/rails/certs/web.pem -e PUMA_SSL_KEY_PATH=/rails/certs/web.key \
+  web ./bin/rails server
+docker exec "$project-tls" ruby -rnet/http -e '
+  90.times do
+    begin
+      http = Net::HTTP.new("localhost", 3443, nil)
+      http.use_ssl = true
+      http.ca_file = ENV.fetch("PUMA_SSL_CERT_PATH")
+      http.open_timeout = http.read_timeout = 4
+      exit 0 if http.get("/up").code == "200"
+    rescue SystemCallError, EOFError
+    end
+    sleep 1
+  end
+  abort "Puma HTTPS health check failed"
+'
 echo "Passed $platform web, worker, media, persistence and restore with $POSTGRES_IMAGE"
