@@ -37,6 +37,8 @@ The full archive currently includes a manifest, a readable instance JSON export,
 - all workspace media and account media, including originals
 - a manifest with format version, generated time, file checksums, and relationships between JSON records and media files
 
+Both media catalogs omit generated Active Storage variants. Older version 1 archives can contain cached thumbnail and Hero images. Restore still validates their checksums, skips the variant records and lets Rails regenerate them from the restored originals on demand.
+
 The full export must not include password digests, sessions, invite tokens, signed media URLs, environment variables, infrastructure secrets, or anything that can impersonate a live login.
 
 ## Readable JSON Export

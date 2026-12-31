@@ -19,7 +19,8 @@ class InstanceReadableExportBuilder
   end
 
   def media_file_entries
-    @media_file_entries ||= ActiveStorage::Attachment.includes(:blob).order(:id).map do |attachment|
+    originals = ActiveStorage::Attachment.where.not(record_type: "ActiveStorage::VariantRecord")
+    @media_file_entries ||= originals.includes(:blob).order(:id).map do |attachment|
       media_file_payload(attachment).merge(attachment:)
     end
   end

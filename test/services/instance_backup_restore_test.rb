@@ -2,6 +2,43 @@ require "test_helper"
 require "zip"
 
 class InstanceBackupRestoreTest < ActiveSupport::TestCase
+  test "a generated thumbnail is absent from both catalogs and restored from its original on demand" do
+    require "vips"
+    bean = beans(:open_household)
+    bytes = Vips::Image.black(64, 64).write_to_buffer(".png")
+    bean.photos.attach(io: StringIO.new(bytes), filename: "original.png", content_type: "image/png")
+    photo = bean.photos.sole
+    transformation = { resize_to_limit: [ 32, 32 ] }
+    photo.variant(transformation).processed
+    assert ActiveStorage::VariantRecord.exists?
+
+    archive = InstanceBackupArchiveBuilder.new.call
+    result = InstanceBackupArchiveValidator.new(archive).call
+    assert_predicate result, :valid?
+    assert_equal [ photo.id ], result.media_files.pluck("attachment_id")
+    assert_equal [ photo.id ], result.payload.fetch("media_files").pluck("attachment_id")
+
+    empty_instance!
+    InstanceBackupRestorer.new(archive).call
+    refute ActiveStorage::VariantRecord.exists?
+    assert ActiveStorage::Attachment.sole.variant(transformation).processed.download.present?
+  end
+
+  test "version one backups containing cached variant images restore only originals" do
+    original = attach_photo(beans(:open_household))
+    cached = attach_named_photo(users(:one), :avatar)
+    archive = mutate_backup_payload(InstanceBackupArchiveBuilder.new.call) do |payload, manifest|
+      [ payload.fetch("media_files"), manifest.fetch("files") ].each do |entries|
+        entry = entries.find { it["attachment_id"] == cached.id }
+        entry.merge!("record_type" => "ActiveStorage::VariantRecord", "attachment_name" => "image")
+      end
+    end
+    checksum = original.blob.checksum
+    empty_instance!
+    assert_equal 1, InstanceBackupRestorer.new(archive).call.fetch(:media_files)
+    assert_equal checksum, ActiveStorage::Attachment.sole.blob.checksum
+  end
+
   test "collection selections and deliberate public prices restore as disabled drafts without bearer capabilities" do
     bean = beans(:open_household)
     share = bean.create_public_bean_share!(workspace: bean.workspace, title: "Published bag " * 100, enabled: true,
@@ -1791,11 +1828,13 @@ class InstanceBackupRestoreTest < ActiveSupport::TestCase
           manifest = JSON.parse(input.read("manifest.json"))
           data_path = manifest.dig("data", "path")
           payload = JSON.parse(input.read(data_path))
-          yield payload
+          yield payload, manifest
 
           input.each do |entry|
             output.put_next_entry(entry.name)
-            if entry.name == data_path
+            if entry.name == "manifest.json"
+              output.write(JSON.pretty_generate(manifest))
+            elsif entry.name == data_path
               output.write(JSON.pretty_generate(payload))
             else
               output.write(entry.get_input_stream.read)

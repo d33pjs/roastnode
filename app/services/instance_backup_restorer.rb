@@ -610,6 +610,10 @@ class InstanceBackupRestorer
     def restore_media_files
       Zip::File.open_buffer(archive_bytes) do |zip|
         media_files.each do |entry|
+          # Older v1 archives also catalogued derived variants. Their checksums
+          # have been validated, but Rails regenerates them from the originals.
+          next if entry["record_type"] == "ActiveStorage::VariantRecord" && entry["attachment_name"] == "image"
+
           record = restored_record_for(entry)
           next unless record
 
