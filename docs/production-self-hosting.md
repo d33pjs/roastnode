@@ -77,6 +77,28 @@ Copy `deploy/compose.production.yml` to `compose.yml`, render `deploy/production
 
 Keep the app bound to localhost or a private Docker network unless the reverse proxy is the intended public entry point.
 
+### Wolfi application image
+
+The same glibc-based image runs `web` and `jobs` on Linux AMD64 and ARM64. Upgrade both together. Compose runs them as UID and GID 1000 with a read-only root, all capabilities dropped and privilege escalation disabled. Keep `/tmp` and `/rails/tmp` as writable temporary mounts. Verify UID 1000 can write the existing `/rails/storage` volume and read any mounted TLS keys. A custom backup destination outside storage needs its own writable persistent mount.
+
+The image has no shell, curl or PostgreSQL client. Run `docker compose exec web bin/rails console` directly, use the database container for `psql`, and probe `/up` from the host or proxy. Check external Ansible templates for shell wrappers and container-local curl checks before upgrading. Keep `SOLID_QUEUE_IN_PUMA=false` when running the dedicated worker.
+
+### PostgreSQL image and volume
+
+Keep the current database image, volume and mount target when upgrading Rails. The Compose default remains PostgreSQL 17.12. These combinations passed initialization, persistence across container replacement and an application backup and restore drill with disposable data.
+
+| Tested image | `POSTGRES_VOLUME_TARGET` |
+| --- | --- |
+| `postgres:17.12` | `/var/lib/postgresql/data` |
+| `postgres:19.0-trixie` | `/var/lib/postgresql` |
+| `cgr.dev/chainguard/postgres` 19.0 | `/var/lib/postgresql/data` |
+
+The [official image](https://github.com/docker-library/docs/tree/master/postgres#pgdata) and [Chainguard image](https://images.chainguard.dev/directory/image/postgres/overview) use different layouts. The tested Chainguard multi-platform reference is `cgr.dev/chainguard/postgres@sha256:86615c30b9fe789f46430f5472014e0efd210690d76088fc9fbf60725244b423`. Pin an evaluated digest and check its data directory before using it.
+
+Plan a database image change separately. Do not mount an existing PostgreSQL 17 cluster into a 19 server or point a new image at a live volume. Take database backups of all Rails databases and a matching copy of storage. Rehearse a logical dump and restore into a fresh volume, verify the expected data, media and worker, then plan the cutover with writes stopped and the original volumes retained for rollback. The application restore drill below resets passwords and is separate from a database migration.
+
+On ARM64, disposable migrations from each official image to Chainguard 19.0 passed with `pg_dump -Fc` and `pg_restore --exit-on-error --no-owner` into fresh databases owned by the application role. Include the primary database and `roastnode_production_cache`, `roastnode_production_queue` and `roastnode_production_cable`. Verify the restored records before and after `bin/rails db:prepare`. The rehearsal used synthetic data and a single application role. Check any additional roles, grants, extensions and collations on your installation.
+
 ## HTTP And TLS Modes
 
 Default mode is plain HTTP inside the host or Docker network:
@@ -85,7 +107,7 @@ Default mode is plain HTTP inside the host or Docker network:
 reverse proxy or private network -> Thruster HTTP -> Puma
 ```
 
-Use this for the normal Ansible + Compose setup. Thruster listens on container port `80`, forwards to Puma, and provides HTTP/2, public asset caching, compression, and X-Sendfile support.
+Compose sets Thruster's `HTTP_PORT` and the container side of the port mapping from `ROASTNODE_CONTAINER_PORT`, defaulting to `8080`. The host endpoint remains `127.0.0.1:3001`. Update any proxy that connects directly to the container. Outside Compose, Thruster still defaults to port `80`. Set `HTTP_PORT=8080` on engines that restrict low ports.
 
 For direct public exposure without another reverse proxy, let Thruster manage ACME certificates:
 
@@ -119,7 +141,7 @@ The production env example documents the supported settings. Important groups:
 
 - Image: `ROASTNODE_IMAGE`, plus optional `POSTGRES_IMAGE`.
 - Rails secrets: `RAILS_MASTER_KEY`, optional `SECRET_KEY_BASE`.
-- Database: `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_DB`, `ROASTNODE_DATABASE_PASSWORD`.
+- Database connections use `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_DB` and `ROASTNODE_DATABASE_PASSWORD`. Set `POSTGRES_PORT=5432` for direct connections over the Docker network. The local development host default is `5433`.
 - URLs and host authorization: `ROASTNODE_HOST`, `ROASTNODE_PROTOCOL`, optional `ROASTNODE_PORT`, `ROASTNODE_ALLOWED_HOSTS`.
 - SSL headers and redirects: `RAILS_ASSUME_SSL`, `RAILS_FORCE_SSL`.
 - SMTP: `SMTP_ENABLED`, `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_DOMAIN`, `SMTP_FROM_ADDRESS`, `SMTP_USER_NAME`, `SMTP_PASSWORD`, `SMTP_AUTHENTICATION`, `SMTP_ENABLE_STARTTLS_AUTO`, `SMTP_OPENSSL_VERIFY_MODE`, `SMTP_RAISE_DELIVERY_ERRORS`.

@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+
+mkdir cgif vips
+tar -xzf cgif.tar.gz --strip-components=1 -C cgif
+tar -xJf vips.tar.xz --strip-components=1 -C vips
+
+# Give each shared library a standard ELF package note for Syft's ELF cataloger.
+build_library() {
+  name=$1 version=$2 license=$3 source=$4
+  shift 4
+  note=$(printf '{"type":"generic","name":"%s","version":"%s","license":"%s"}' "$name" "$version" "$license")
+  LDFLAGS="-Xlinker '--package-metadata=$note' -Wl,-z,relro,-z,now" \
+    meson setup "$source-build" "$source" --prefix=/usr --libdir=lib --buildtype=release \
+      --wrap-mode=nodownload -Dtests=false -Dexamples=false -Dstrip=true "$@"
+  meson compile -C "$source-build" -j 3
+  meson install -C "$source-build"
+  mkdir -p "/runtime/usr/share/licenses/$name"
+  cp "$source/LICENSE" "/runtime/usr/share/licenses/$name/"
+}
+
+# Support the private and public raster variants, including GIF *encoding*.
+build_library cgif 0.5.4 MIT cgif
+build_library libvips 8.19.0 LGPL-2.1-or-later vips \
+  -Dauto_features=disabled -Dmodules=disabled -Dcplusplus=false -Dtools=false -Dman=false \
+  -Dpo=false -Dradiance=false -Dppm=false -Dqoi=false -Danalyze=false \
+  -Djpeg=enabled -Dpng=enabled -Dwebp=enabled -Dcgif=enabled -Dnsgif=true \
+  -Dimagequant=enabled -Dlcms=enabled -Dexif=enabled -Dzlib=enabled
+mkdir -p /runtime/usr/lib
+cp -a /usr/lib/libvips.so* /usr/lib/libcgif.so* /runtime/usr/lib/

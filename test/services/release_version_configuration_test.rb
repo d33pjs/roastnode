@@ -35,7 +35,8 @@ class ReleaseVersionConfigurationTest < Minitest::Test
     dockerfile = ROOT.join("Dockerfile").read
 
     assert_match(/^ARG ROASTNODE_VERSION=development$/, dockerfile)
-    assert_match(/FROM docker\.io\/library\/ruby:\$RUBY_VERSION-slim AS base\nARG ROASTNODE_VERSION/, dockerfile)
+    assert_match(%r{^ARG WOLFI_IMAGE=cgr.dev/chainguard/wolfi-base@sha256:[0-9a-f]{64}$}, dockerfile)
+    assert_match(/^FROM scratch\nARG ROASTNODE_VERSION/, dockerfile)
     assert_match(/ROASTNODE_VERSION="\$\{ROASTNODE_VERSION\}"/, dockerfile)
     assert_equal ROOT.join(".ruby-version").read.strip, dockerfile[/^ARG RUBY_VERSION=(.+)$/, 1]
 
@@ -45,10 +46,30 @@ class ReleaseVersionConfigurationTest < Minitest::Test
     assert_match(/\Adocker\/build-push-action@[0-9a-f]{40}\z/, build_step.fetch("uses"))
     assert_equal true, build_step.fetch("with").fetch("pull", false)
     assert_equal "base", build_step.fetch("with").fetch("no-cache-filters", nil),
-      "Release package upgrades must run even when the Ruby base digest is unchanged"
+      "Release package upgrades must run even when the Wolfi base digest is unchanged"
+    assert_equal "linux/amd64,linux/arm64", build_step.dig("with", "platforms")
+    assert_equal %w[amd64 arm64], YAML.load_file(ROOT.join("config/deploy.yml")).dig("builder", "arch")
+    assert_equal true, build_step.dig("with", "sbom")
     assert_includes build_step.fetch("with").fetch("build-args"), "ROASTNODE_VERSION=${{ env.RELEASE_TAG }}"
     metadata_step = workflow.fetch("jobs").fetch("publish").fetch("steps").find { |step| step["name"] == "Extract Docker metadata" }
     assert_includes metadata_step.fetch("with").fetch("labels"), "org.opencontainers.image.revision=${{ steps.source.outputs.sha }}"
+  end
+
+  def test_release_checks_both_platforms_and_preserves_container_sbom_uploads
+    steps = YAML.load_file(ROOT.join(".github/workflows/release-container.yml")).dig("jobs", "publish", "steps")
+    smoke = steps.index { |step| step["run"]&.include?("test/cli/container.sh") }
+    assert_operator smoke, :<, steps.index { |step| step["name"] == "Sign image digest" }
+    assert_includes steps[smoke]["run"], "for arch in amd64 arm64"
+
+    check = steps.index { |step| step["run"]&.include?("script/check-container-sbom.jq") }
+    assert_operator check, :<, steps.index { |step| step["name"] == "Sign image digest" }
+    %w[CDX SPDX].each do |format|
+      filename = "CONTAINER_#{format}_SBOM"
+      generation = steps.index { |step| step.dig("with", "output-file")&.include?(filename) }
+      upload = steps.index { |step| step["run"]&.include?("file=@${#{filename}}") }
+      assert_operator generation, :<, check
+      assert_operator check, :<, upload
+    end
   end
 
   def test_external_workflow_actions_are_pinned_to_immutable_commits

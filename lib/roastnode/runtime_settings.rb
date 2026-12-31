@@ -41,6 +41,10 @@ module Roastnode
       boolean("RAILS_FORCE_SSL")
     end
 
+    def solid_queue_in_puma?
+      boolean("SOLID_QUEUE_IN_PUMA")
+    end
+
     def smtp_settings
       return unless boolean("SMTP_ENABLED")
 

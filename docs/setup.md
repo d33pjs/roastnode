@@ -168,6 +168,8 @@ If Bundler warns that your home directory is not writable inside a sandboxed too
 
 For production deployment, backup verification, restore drills, storage volumes, and the Ansible-friendly Compose bundle, see `docs/production-self-hosting.md`.
 
+The Dockerfile compiles Tailwind before removing build dependencies. For a manual production asset build, install the `build` gem group and run `RAILS_ENV=production RAILS_GROUPS=build bin/rails assets:precompile` with the usual production build settings. Development and test already include Tailwind.
+
 Production examples live under `deploy/`:
 
 - `deploy/compose.production.yml`

@@ -63,11 +63,9 @@ env:
 # "bin/kamal logs -r job" will tail logs from the first server in the job section.
 aliases:
   console: app exec --interactive --reuse "bin/rails console"
-  shell: app exec --interactive --reuse "bash"
   logs: app logs -f
-  dbc: app exec --interactive --reuse "bin/rails dbconsole --include-password"
 
-# Use a persistent storage volume for sqlite database files and local Active Storage files.
+# Persist local Active Storage files and instance backups.
 # Recommended to change this to a mounted volume path that is backed up off server.
 volumes:
   - "roastnode_storage:/rails/storage"
@@ -79,14 +77,14 @@ asset_path: /rails/public/assets
 
 # Configure the image builder.
 builder:
-  arch: amd64
+  arch: [amd64, arm64]
 
   # # Build image via remote server (useful for faster amd64 builds on arm64 computers)
   # remote: ssh://docker@docker-builder-server
   #
   # # Pass arguments and secrets to the Docker build process
   # args:
-  #   RUBY_VERSION: 3.3.12
+  #   ROASTNODE_VERSION: vX.Y.Z
   # secrets:
   #   - GITHUB_TOKEN
   #   - RAILS_MASTER_KEY

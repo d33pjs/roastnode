@@ -1,16 +1,22 @@
 # Roastnode Dependency Audit
 
-Reviewed on 2026-12-24 for the dependency refresh.
+Reviewed on 2026-12-31 for the Wolfi runtime.
 
 ## Result
 
 - Status: Ruby is pinned to the fixed latest stable 4.0.10. Rails and all 12 framework companion gems remain patched to 8.1.4.1. Fresh RubySec and importmap audits report zero matches.
 - Ecosystems reviewed: Ruby/RubyGems, importmap-vendored JavaScript, GitHub Actions, Gitea Actions, Docker/runtime images, and downloaded CI security tools.
-- Ruby packages: 135 unique locked specs: 28 Gemfile declarations, 27 locked direct specs, and 108 transitive specs. `tzinfo-data` is declared but not locked for the selected platforms.
+- Ruby packages: 137 unique locked specs: 29 Gemfile declarations, 28 locked direct specs, and 109 transitive specs. `tzinfo-data` is declared but not locked for the selected platforms.
 - RubySec database commit `e65ef15100cb48e904ec8b89d86210ca56196ecc` contained 1,554 advisories on 2026-12-24. Five matched the v0.9.44 lockfile and none matched the updated lockfile. Ruby2Shell affects the interpreter and is verified separately against the upstream advisory and runtime pin.
 - Advisory policy: `config/bundler-audit.yml` has no ignored advisories.
 - Importmap reported no vulnerable or outdated packages. Brakeman 8.1.1 scanned Rails 8.1.4.1 with zero errors or warnings.
 - `bundle outdated --strict` reported `Bundle up to date!`. BinData 3.0.1 and Marcel 2.1.0 exceed the versions their parent gems accept.
+
+## 2026-12-31 Wolfi runtime
+
+- Locked Psych 5.5.5 and StringIO 3.2.3 with checksums. Removed the older interpreter fallbacks, including the native extensions. Verified plain Ruby and the Rails bundle in the AMD64 and ARM64 images.
+- Syft 1.58.0 identified the Wolfi packages and the custom libvips 8.19.0 and cgif 0.5.4 libraries. The release check rejects a second, outdated Psych in either SBOM format.
+- Trivy 0.74.0 reported zero matches for the tested application images. [Wolfi OS coverage](https://trivy.dev/docs/v0.74/guide/coverage/os/wolfi/) excludes unfixed issues. Review source-built libraries separately and rescan the release digests as advisories change.
 
 ## 2026-12-24 Dependabot Dependency Refresh
 

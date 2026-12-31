@@ -2,11 +2,18 @@ name: roastnode
 
 x-roastnode-app: &roastnode-app
   image: ${ROASTNODE_IMAGE:?Set ROASTNODE_IMAGE to the immutable release digest}
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,mode=1777
+    - /rails/tmp:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=0700
   restart: unless-stopped
   env_file:
     - ${ROASTNODE_ENV_FILE:-.env}
   environment:
     RAILS_ENV: production
+    HTTP_PORT: ${ROASTNODE_CONTAINER_PORT:-8080}
     POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
     POSTGRES_PORT: ${POSTGRES_PORT:-5432}
     POSTGRES_USER: ${POSTGRES_USER:-roastnode}
@@ -28,9 +35,9 @@ services:
       POSTGRES_PASSWORD: ${ROASTNODE_DATABASE_PASSWORD:?Set ROASTNODE_DATABASE_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-roastnode_production}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:${POSTGRES_VOLUME_TARGET:-/var/lib/postgresql/data}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-roastnode} -d ${POSTGRES_DB:-roastnode_production}"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${POSTGRES_USER:-roastnode}", "-d", "${POSTGRES_DB:-roastnode_production}"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -39,7 +46,7 @@ services:
     <<: *roastnode-app
     command: ${ROASTNODE_WEB_COMMAND:-./bin/thrust ./bin/rails server}
     ports:
-      - "${ROASTNODE_BIND_ADDRESS:-127.0.0.1}:${ROASTNODE_WEB_PORT:-3001}:${ROASTNODE_CONTAINER_PORT:-80}"
+      - "${ROASTNODE_BIND_ADDRESS:-127.0.0.1}:${ROASTNODE_WEB_PORT:-3001}:${ROASTNODE_CONTAINER_PORT:-8080}"
 
   jobs:
     <<: *roastnode-app

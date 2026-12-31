@@ -2,6 +2,12 @@ require "test_helper"
 require "roastnode/runtime_settings"
 
 class Roastnode::RuntimeSettingsTest < ActiveSupport::TestCase
+  test "the separate worker does not start a second supervisor in Puma" do
+    refute Roastnode::RuntimeSettings.new({}).solid_queue_in_puma?
+    refute Roastnode::RuntimeSettings.new("SOLID_QUEUE_IN_PUMA" => "false").solid_queue_in_puma?
+    assert Roastnode::RuntimeSettings.new("SOLID_QUEUE_IN_PUMA" => "true").solid_queue_in_puma?
+  end
+
   test "builds public url options from roastnode host protocol and port" do
     settings = Roastnode::RuntimeSettings.new(
       "ROASTNODE_HOST" => "coffee.example.test",

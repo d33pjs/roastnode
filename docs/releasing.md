@@ -114,21 +114,33 @@ If exodos.io settings are missing, the workflow keeps the SBOM artifact but skip
    - Bake the release tag into the image as the default `ROASTNODE_VERSION`.
    - Push the image to GHCR.
    - Apply `vX.Y.Z`, `X.Y.Z`, `X.Y`, `latest` for stable releases, and `sha-<short-commit>` tags.
-   - Generate SPDX and CycloneDX container SBOMs.
-   - Attach the SBOM and an image digest file to the GitHub Release.
+   - Pull each platform manifest by digest and test the production Compose services with disposable PostgreSQL and storage volumes.
+   - Generate SPDX and CycloneDX container SBOMs and check Wolfi, the native media libraries and every copy of Psych.
    - Sign the image digest with keyless cosign.
    - Create GitHub provenance and SBOM attestations.
+   - Attach the SBOMs and an image digest file to the GitHub Release.
    - Upload the container SBOMs to exodos.io with tags `roastnode`, `container`, the release tag, the commit SHA, and unique `latest-container`.
 
 If you need to rebuild or inspect a release before publication, run the workflow manually with `release_tag` set to the existing tag. Leave `publish_release` enabled for the normal path, or disable it to keep the GitHub Release as a draft while you inspect the attached assets. Do not publish the release before the assets are attached when release immutability is enabled.
 
 ## Verifying a Release
 
-Release builds explicitly pull current base images and bypass the `base` stage's
-cache so available Debian package upgrades run even when the base digest has not
-changed. These upgrades stay within the base image's existing release. Ruby remains pinned
-to `.ruby-version`; the release's image digest, SBOMs and provenance record the
-resulting immutable application image.
+The Dockerfile pins the Wolfi multi-platform index and checks the Ruby patch against the version tracked in `.ruby-version`. Release builds refresh signed Wolfi packages by bypassing the `base` cache. The runtime starts from an empty filesystem with glibc, Ruby, production gems, the APK database and the media libraries. The previous Debian build and its matching configuration are available in Git at `8007242`.
+
+When updating Ruby, verify Wolfi still publishes the selected patch for both architectures. Match the bundled Psych version and the Wolfi Psych gem to the lockfile. The build removes Ruby's older fallback files before assembling the final layers. Check the checksums in `Dockerfile` and the versions and license names in `deploy/build-media` together when upgrading libvips or cgif. These libraries are built from source for GIF encoding and the other supported raster variants. Follow upstream security releases separately. Syft reads their ELF metadata, but an OS package scan alone cannot establish their patch status.
+
+BuildKit produces per-platform SBOM attestations. The two existing Syft release files and their Exodos upload targets keep the same names and scope. The release workflow checks both formats with `script/check-container-sbom.jq`. When interpreting scans, [Trivy's Wolfi coverage](https://trivy.dev/docs/v0.74/guide/coverage/os/wolfi/) excludes unfixed OS vulnerabilities that [its Debian coverage](https://trivy.dev/docs/v0.74/guide/coverage/os/debian/) includes.
+
+To exercise both platforms locally, use Docker with BuildKit, Compose v2 with `!reset` support and emulation for the other CPU.
+
+```bash
+for arch in amd64 arm64; do
+  docker buildx build --platform "linux/$arch" --pull --no-cache-filter base --load -t "roastnode:check-$arch" .
+  bash test/cli/container.sh "roastnode:check-$arch"
+done
+```
+
+The test uses an isolated Compose project with temporary credentials, an internal network and no published ports. It checks HTTP, CSS, image transformations, a queued backup, database persistence across container replacement and restore into empty volumes. To test a different database, pass the image and volume target as additional arguments, for example `bash test/cli/container.sh roastnode:check-arm64 postgres:19.0-trixie /var/lib/postgresql`. See [production self-hosting](production-self-hosting.md#postgresql-image-and-volume) for volume compatibility.
 
 The GitHub release runner configures Google's public Docker Hub cache (`mirror.gcr.io`) before QEMU/Buildx setup, preserving any existing Docker daemon settings. QEMU and the BuildKit bootstrap image use explicit, digest-pinned cache references because the runner's default pull still fell back to rate-limited Docker Hub despite the daemon mirror setting. These two startup images must remain available at their pinned cache digests; refresh the pins from verified pulls if Google evicts them. BuildKit uses the cache for Dockerfile frontend/base-image pulls, with canonical Docker Hub as the fallback for cache misses. Cache hits avoid shared GitHub-runner anonymous pull quotas without adding registry credentials; cache misses can still encounter Docker Hub's quota. See [Google's cache documentation](https://docs.cloud.google.com/artifact-registry/docs/pull-cached-dockerhub-images).
 

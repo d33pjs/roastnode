@@ -15,10 +15,12 @@ gem "turbo-rails"
 # Hotwire's modest JavaScript framework [https://stimulus.hotwired.dev]
 gem "stimulus-rails"
 # Use Tailwind CSS [https://github.com/rails/tailwindcss-rails]
-gem "tailwindcss-rails"
+gem "tailwindcss-rails", group: [ :development, :test, :build ]
 
 # Ruby 3.4 removes csv from the default gems loaded without declaration.
 gem "csv"
+# Pin the copy Rails loads. Ruby's default Psych can differ from the OS package.
+gem "psych", "~> 5.5", ">= 5.5.5"
 # Build owner-only media archives without shelling out to system zip tools.
 gem "rubyzip", require: false
 
@@ -39,7 +41,7 @@ gem "solid_cable"
 gem "bootsnap", require: false
 
 # Deploy this application anywhere as a Docker container [https://kamal-deploy.org]
-gem "kamal", require: false
+gem "kamal", require: false, group: :development
 
 # Add HTTP asset caching/compression and X-Sendfile acceleration to Puma [https://github.com/basecamp/thruster/]
 gem "thruster", require: false

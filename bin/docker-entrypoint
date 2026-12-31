@@ -1,8 +1,10 @@
-#!/bin/bash -e
+#!/usr/bin/ruby
 
-# If running the rails server then create or migrate existing database
-if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
-fi
+# Prepare only web processes, including direct Puma HTTPS. Workers and one-off
+# commands must never implicitly migrate the database.
+if ARGV.last(2) == [ "./bin/rails", "server" ] || ARGV.last(2) == [ "bin/rails", "server" ]
+  system("/rails/bin/rails", "db:prepare", exception: true)
+end
 
-exec "${@}"
+command = ARGV.shift
+exec([ command, command ], *ARGV)

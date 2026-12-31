@@ -1,11 +1,12 @@
 # Roastnode Current Status
 
-Last reviewed: 2026-12-02
+Last reviewed: 2026-12-31
 
 This is the compact public status ledger for humans and AI agents. It distills the original product context plus the slice docs in this repository. Update it whenever a slice changes what is done or intentionally deferred.
 
 ## Built Now
 
+- The production Rails image uses Wolfi with glibc on AMD64 and ARM64. Release checks cover the web server, worker, media variants, PostgreSQL persistence, archive restore and container SBOMs. See [production self-hosting](production-self-hosting.md) for the read-only filesystem, port and database volume settings.
 - Homepage can display household brew and bag counts from a read-only JSON endpoint using a revocable bearer token and an explicit reporting timezone. See [Homepage Integration](homepage-integration.md).
 
 - Statistics compares espresso beverage yield across linked coffees at the same recorded dose, temperature, and total time. A shared plot shows shot yields, ranges, averages, and flow-control markers, with a numeric gap and standard deviation for each coffee with repeat shots. Finish bag offers **Finish and record leftover weight** for the leftovers rankings or a transfer to another bag. Previously recorded discards still appear with estimated cost and unpriced grams. See [Statistics](statistics.md) and [Inventory Adjustments](inventory-adjustments.md).
