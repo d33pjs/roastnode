@@ -85,6 +85,16 @@ class InstanceBackupProfileTest < ActiveSupport::TestCase
     assert_equal now, profile.reload.last_enqueued_at
   end
 
+  test "backup worker receives the run only after the outer transaction commits" do
+    profile = InstanceBackupProfile.create!(name: "Archive", backup_kind: "full_archive")
+
+    assert_enqueued_with(job: InstanceBackupJob) do
+      InstanceBackupProfile.transaction do
+        assert_no_enqueued_jobs(only: InstanceBackupJob) { profile.enqueue_run! }
+      end
+    end
+  end
+
   test "queued activity failure rolls back the run schedule timestamp and enqueue" do
     profile = InstanceBackupProfile.create!(
       name: "Daily full archive", backup_kind: "full_archive", enabled: true,
@@ -97,7 +107,9 @@ class InstanceBackupProfileTest < ActiveSupport::TestCase
     assert_no_difference -> { profile.instance_backup_runs.count } do
       assert_no_difference -> { ActivityEvent.count } do
         with_stubbed_singleton_method(Activity::Emitter, :record!, failure) do
-          assert_raises(ActiveRecord::RecordInvalid) { profile.enqueue_run! }
+          assert_no_enqueued_jobs(only: InstanceBackupJob) do
+            assert_raises(ActiveRecord::RecordInvalid) { profile.enqueue_run! }
+          end
         end
       end
     end

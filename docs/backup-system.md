@@ -25,6 +25,8 @@ The [Activity audit](activity-audit.md) records queued, successful, and failed b
 
 ## Full Reconstructable Export
 
+Backup jobs are dispatched after the primary database commits the backup run and its audit event. This lets a worker on the separate Solid Queue database load the run immediately. A rollback leaves no job in the queue.
+
 The full archive currently includes a manifest, a readable instance JSON export, and every original Active Storage attachment in the archive:
 
 - all users and account profile metadata needed for restore
